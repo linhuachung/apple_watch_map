@@ -1,0 +1,55 @@
+# Đặc tả XcodeGen CHỈ dùng để cài thử lên đồng hồ thật (có app iPhone vỏ chứa app đồng hồ).
+# Không thay thế project.yml / VietNavWatch.xcodeproj dùng cho build simulator.
+# Chạy: xcodegen generate --spec project.ios.yml  ->  tạo VietNavPhone.xcodeproj
+# Chưa kiểm chứng trên Xcode thật: cách nhúng app đồng hồ độc lập vào app iPhone có thể cần chỉnh sau lần chạy CI đầu.
+name: VietNavPhone
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "26.0"
+    watchOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""
+targets:
+  VietNavPhone:
+    type: application
+    platform: iOS
+    sources:
+      - path: VietNavPhone
+    info:
+      path: Supporting/ios/PhoneInfo.plist
+      properties:
+        CFBundleDisplayName: VietNav
+        UILaunchScreen: {}
+        LSRequiresIPhoneOS: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.VietNav
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - target: VietNavWatch
+  VietNavWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: VietNavWatch
+    info:
+      path: Supporting/ios/WatchInfo.plist
+      properties:
+        CFBundleDisplayName: VietNav
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.example.VietNav
+        WKRunsIndependentlyOfCompanionApp: true
+        WKBackgroundModes:
+          - location
+        UIBackgroundModes:
+          - location
+        NSLocationWhenInUseUsageDescription: "VietNav dùng vị trí của bạn để dẫn đường và cảnh báo. Tọa độ dọc tuyến được gửi tới máy chủ bản đồ (Apple, OpenStreetMap) để lấy đường và biển báo."
+        VIETMAP_API_KEY: ""
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.VietNav.watchkitapp
+        TARGETED_DEVICE_FAMILY: "4"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

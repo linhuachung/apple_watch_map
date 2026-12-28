@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "updated": "2026-12-21",
+  "rules": [
+    {
+      "id": "hcm-nguyen-van-linh-xe-tai-hon-hop",
+      "city": "TP.HCM",
+      "roadNames": [
+        "Nguyễn Văn Linh"
+      ],
+      "vehicles": [
+        "truck"
+      ],
+      "minWeightKg": 2501,
+      "kind": "vehicleBan",
+      "windows": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "06:00",
+          "to": "08:00"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "11:00",
+          "to": "13:00"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "17:00",
+          "to": "19:00"
+        }
+      ],
+      "segment": "Chỉ phần đường hỗn hợp, từ đường Huỳnh Tấn Phát đến Quốc lộ 1 (Q.7). Làn dành riêng cho ô tô không thuộc phạm vi này.",
+      "note": "Sở GTVT TP.HCM áp dụng từ 9-5-2020, cấm ô tô tải có khối lượng chuyên chở trên 2,5 tấn. Chưa kiểm tra văn bản này còn hiệu lực hay đã được điều chỉnh. Ứng dụng khớp theo tên đường nên có thể báo cả ngoài đoạn trên.",
+      "sourceTitle": "Tuổi Trẻ, 06/05/2020: TP.HCM từ 9-5 sẽ cấm ôtô đi trên 2 tuyến đường",
+      "sourceURL": "https://tuoitre.vn/tp-hcm-tu-9-5-se-cam-o-to-di-tren-2-tuyen-duong-20200506134113823.htm",
+      "verified": false,
+      "effectiveFrom": "2020-05-09",
+      "expires": null
+    },
+    {
+      "id": "hcm-ql50-xe-dau-keo",
+      "city": "TP.HCM",
+      "roadNames": [
+        "QL50",
+        "Quốc lộ 50"
+      ],
+      "vehicles": [
+        "truck"
+      ],
+      "minWeightKg": null,
+      "kind": "vehicleBan",
+      "windows": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "06:00",
+          "to": "20:00"
+        }
+      ],
+      "segment": "Quốc lộ 50, đoạn từ đường vào Khu liên hợp xử lý chất thải Đa Phước đến đường Nguyễn Văn Linh (huyện Bình Chánh).",
+      "note": "Văn bản chỉ cấm xe đầu kéo. Ứng dụng chưa phân biệt xe đầu kéo với xe tải thường nên sẽ báo cho mọi xe tải, hãy bỏ qua nếu xe của bạn không phải xe đầu kéo.",
+      "sourceTitle": "Tuổi Trẻ, 24/11/2023: Cấm xe đầu kéo vào quốc lộ 50 từ 6h-20h để giảm tai nạn",
+      "sourceURL": "https://tuoitre.vn/cam-xe-dau-keo-vao-quoc-lo-50-tu-6h-20h-de-giam-tai-nan-20231124184042969.htm",
+      "verified": false,
+      "effectiveFrom": null,
+      "expires": null
+    }
+  ],
+  "zones": [
+    {
+      "id": "hn-xe-tai-qd-01-2026",
+      "city": "Hà Nội",
+      "title": "Xe tải từ 2 tấn trong khu vực bên trong các đường bao",
+      "text": "Quyết định 01/2026/QĐ-UBND, hiệu lực từ 15/01/2026: ô tô tải thông dụng từ 2 tấn trở lên bị hạn chế trong khu vực bên trong các đường bao, khung 06:00–21:00, được vào từ 21:00 đến 06:00 (trừ trường hợp được phép). Các nguồn đã tra chưa khớp nhau: một báo ghi giờ cao điểm 06:00–09:00 và 16:00–19:30. Cần đối chiếu văn bản gốc. Ứng dụng chưa báo tự động vì chưa có ranh giới khu vực.",
+      "sourceTitle": "Quyết định 01/2026/QĐ-UBND của UBND Hà Nội (qua thuvienphapluat.vn, daidoanket.vn, Tuổi Trẻ)",
+      "sourceURL": null,
+      "verified": false
+    },
+    {
+      "id": "hn-vung-phat-thai-thap",
+      "city": "Hà Nội",
+      "title": "Vùng phát thải thấp trong Vành đai 1 (thí điểm từ 1/7/2026)",
+      "text": "Nghị quyết 57/2025/NQ-HĐND: từ 01/7/2026 thí điểm tại 9 phường trong Vành đai 1. Không cấm đồng loạt mọi xe xăng, dầu; xe máy xăng, xe hành nghề qua ứng dụng và một số xe khác bị hạn chế theo khung giờ hoặc khu vực. Giờ cao điểm trong Đề án: 06:00–09:00 và 16:00–19:30. Xe khách, xe tải vẫn được lưu thông nhưng phải theo khung giờ. Chi tiết từng loại xe nằm trong Quyết định 3273/QĐ-UBND và bản đồ kèm theo. Ứng dụng chưa báo tự động.",
+      "sourceTitle": "Bộ Xây dựng (moc.gov.vn), 07/04/2026; Đại biểu Nhân dân",
+      "sourceURL": "https://moc.gov.vn/vn/tin-tuc/1184/93216/ha-noi-se-thi-diem-cam-xe-xang--dau-theo-tung-khu-vuc.aspx",
+      "verified": false
+    },
+    {
+      "id": "hcm-du-thao-xe-tai-1-tan",
+      "city": "TP.HCM",
+      "title": "Dự thảo hạ ngưỡng xe tải vào nội đô xuống 1 tấn",
+      "text": "TP.HCM có dự thảo đề xuất hạ ngưỡng xe tải bị hạn chế vào nội đô từ 2,5 tấn xuống 1 tấn. Đây mới là dự thảo, chưa phải quy định đang có hiệu lực. Ứng dụng không dùng nội dung này để cảnh báo.",
+      "sourceTitle": "Tuổi Trẻ: Đề xuất cấm xe tải trên 1 tấn vào nội thành từ 6h-22h cần cân nhắc ảnh hưởng lưu thông hàng hóa",
+      "sourceURL": "https://tuoitre.vn/cam-xe-tai.html",
+      "verified": false
+    }
+  ]
+}

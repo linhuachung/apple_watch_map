@@ -1,0 +1,61 @@
+name: Build watchOS app
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  # Unit test cho phần logic thuần (hình học, khung giờ, luật, so sánh tuyến). Chạy riêng để không chặn việc build app.
+  test:
+    runs-on: macos-26
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift version
+        run: swift --version
+      - name: swift test
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee test.log
+      - name: Lưu log test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: test.log
+
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Liệt kê scheme
+        run: xcodebuild -list -project VietNavWatch.xcodeproj
+
+      - name: Build for watchOS Simulator (không cần ký)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project VietNavWatch.xcodeproj \
+            -scheme VietNavWatch \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build.log
+
+      - name: Tóm tắt lỗi biên dịch
+        if: always()
+        run: |
+          echo "=== Lỗi (error:) ==="
+          grep -E "error:" build.log || echo "(không có)"
+          echo "=== Cảnh báo (warning:), 30 dòng đầu ==="
+          grep -E "warning:" build.log | head -30 || true
+
+      - name: Lưu log build
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log

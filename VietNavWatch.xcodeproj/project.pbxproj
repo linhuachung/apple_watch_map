@@ -1,0 +1,375 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		3DD8209351345D51F60F5FEF /* VietNavApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63880FA07B323E106EBFC618 /* VietNavApp.swift */; };
+		B51FAF75D284AD9C0F032ED4 /* Geo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 869475329CF0E52E1D09A6F8 /* Geo.swift */; };
+		8A7F37771864F0042134AB5E /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9271ACE9DC7C3D0B7E92EAFA /* Models.swift */; };
+		8842966C29CC31FE6D3290E0 /* RuleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D88A98F53C2834C4242ECE1 /* RuleStore.swift */; };
+		5C7164962BD527B42F927421 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B736FCEFA86BB5BD6ADE55A /* Settings.swift */; };
+		F6EF8E9C152F2FD890D233A8 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77B8B27AEDD3B5D36059C15E /* Theme.swift */; };
+		27A7DAA74615295AF915E993 /* TimeRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E65A59162B2B0A54DBC521B /* TimeRules.swift */; };
+		9804E603CD30CF2BF7D98A39 /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCAC106C86F867CE418F9F8C /* LocationService.swift */; };
+		70C76A8FEA0FCAF86A1A7220 /* NavigationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E373E0209C88BE5F3A9710F /* NavigationEngine.swift */; };
+		2C3898A02585FD6B3A8182BA /* RouteComparer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C365BB10CA8A727DB053129 /* RouteComparer.swift */; };
+		540456B62AF1E03A12EECE57 /* VoiceGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2515D586815915126074DCA /* VoiceGuide.swift */; };
+		46CA1DC3E107700A2E149695 /* WarningEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CC5EED687A9150D12472A62 /* WarningEngine.swift */; };
+		5339A43035DDC895C9677DD4 /* OverpassClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB30BB96C888139650FED613 /* OverpassClient.swift */; };
+		A592A51E2B104CDA6A6E4F84 /* PlaceSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99469758C3F83923587412F6 /* PlaceSearch.swift */; };
+		1E6DC16B2038BB705E9DEBDB /* RestrictionProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A702B333DE51B450BA167 /* RestrictionProcessor.swift */; };
+		7969DA506DAEB8FA2D758A17 /* RoutingProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62B806E5872B9E91549DBDB4 /* RoutingProvider.swift */; };
+		47339A8577C1DDB41CA1974D /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 144D1B737A1317A26978B3DC /* AboutView.swift */; };
+		1150F493D203E5B22EBE116D /* NavigationScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97A790D1A3BC64E741CCC421 /* NavigationScreen.swift */; };
+		F95689C6D6E53C2BE696621C /* SearchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B8E6C1A8B5E3AF24FA5DB21 /* SearchViews.swift */; };
+		D9FBD4AC9E9CD7A4B8672EFE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274BA3D77088613B6BA1012 /* SettingsView.swift */; };
+		E92DD6DD0A70C18EE7303347 /* Signs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ADA4D2DF3FCC4AF20950DD7 /* Signs.swift */; };
+		4169A9F3C6EB9313B771560E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F57CD84DD6873E632269B655 /* Assets.xcassets */; };
+		4B8171581101FF0903B0DC14 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E46BBE1B323C29DE1E1051E5 /* PrivacyInfo.xcprivacy */; };
+		0BA7405791FF76BE546C47DB /* restrictions.json in Resources */ = {isa = PBXBuildFile; fileRef = 9A1F6E7DB1B28F8D365D3178 /* restrictions.json */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		63880FA07B323E106EBFC618 /* VietNavApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VietNavApp.swift; sourceTree = "<group>"; };
+		869475329CF0E52E1D09A6F8 /* Geo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Geo.swift; sourceTree = "<group>"; };
+		9271ACE9DC7C3D0B7E92EAFA /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		1D88A98F53C2834C4242ECE1 /* RuleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleStore.swift; sourceTree = "<group>"; };
+		0B736FCEFA86BB5BD6ADE55A /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		77B8B27AEDD3B5D36059C15E /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		6E65A59162B2B0A54DBC521B /* TimeRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeRules.swift; sourceTree = "<group>"; };
+		DCAC106C86F867CE418F9F8C /* LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationService.swift; sourceTree = "<group>"; };
+		1E373E0209C88BE5F3A9710F /* NavigationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationEngine.swift; sourceTree = "<group>"; };
+		7C365BB10CA8A727DB053129 /* RouteComparer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteComparer.swift; sourceTree = "<group>"; };
+		F2515D586815915126074DCA /* VoiceGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceGuide.swift; sourceTree = "<group>"; };
+		2CC5EED687A9150D12472A62 /* WarningEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WarningEngine.swift; sourceTree = "<group>"; };
+		EB30BB96C888139650FED613 /* OverpassClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverpassClient.swift; sourceTree = "<group>"; };
+		99469758C3F83923587412F6 /* PlaceSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceSearch.swift; sourceTree = "<group>"; };
+		7E5A702B333DE51B450BA167 /* RestrictionProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestrictionProcessor.swift; sourceTree = "<group>"; };
+		62B806E5872B9E91549DBDB4 /* RoutingProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutingProvider.swift; sourceTree = "<group>"; };
+		144D1B737A1317A26978B3DC /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		97A790D1A3BC64E741CCC421 /* NavigationScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationScreen.swift; sourceTree = "<group>"; };
+		7B8E6C1A8B5E3AF24FA5DB21 /* SearchViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViews.swift; sourceTree = "<group>"; };
+		9274BA3D77088613B6BA1012 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		6ADA4D2DF3FCC4AF20950DD7 /* Signs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Signs.swift; sourceTree = "<group>"; };
+		F57CD84DD6873E632269B655 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E46BBE1B323C29DE1E1051E5 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		9A1F6E7DB1B28F8D365D3178 /* restrictions.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = restrictions.json; sourceTree = "<group>"; };
+		0378BDA348FF8DD3B3AFB681 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		24640863414B097BCFC91525 /* VietNavWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VietNavWatch.entitlements; sourceTree = "<group>"; };
+		06078010238D13928F7744EF /* VietNavWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VietNavWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A6DEF8DBEC625DD1EAA2B6B3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		36C51FFDB4C976282F98F4DF = {
+			isa = PBXGroup;
+			children = (
+				819A83E34DDA267964EDE873 /* VietNavWatch */,
+				9B16E9706C0FA4705A3114AC /* Supporting */,
+				6B3BFD96E68212D4E3B3115E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		819A83E34DDA267964EDE873 /* VietNavWatch */ = {
+			isa = PBXGroup;
+			children = (
+				AFA8012860629C63BCB2CF15 /* Core */,
+				DE69D4D427AEFAEF6B082566 /* Engine */,
+				D5BE867EC3DB06A245A80979 /* Providers */,
+				1A6EBBFC189F3C958D53FDE6 /* Resources */,
+				1C66B536B76F08817C7F3042 /* Views */,
+				63880FA07B323E106EBFC618 /* VietNavApp.swift */,
+				F57CD84DD6873E632269B655 /* Assets.xcassets */,
+			);
+			path = VietNavWatch;
+			sourceTree = "<group>";
+		};
+		AFA8012860629C63BCB2CF15 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				869475329CF0E52E1D09A6F8 /* Geo.swift */,
+				9271ACE9DC7C3D0B7E92EAFA /* Models.swift */,
+				1D88A98F53C2834C4242ECE1 /* RuleStore.swift */,
+				0B736FCEFA86BB5BD6ADE55A /* Settings.swift */,
+				77B8B27AEDD3B5D36059C15E /* Theme.swift */,
+				6E65A59162B2B0A54DBC521B /* TimeRules.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		DE69D4D427AEFAEF6B082566 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				DCAC106C86F867CE418F9F8C /* LocationService.swift */,
+				1E373E0209C88BE5F3A9710F /* NavigationEngine.swift */,
+				7C365BB10CA8A727DB053129 /* RouteComparer.swift */,
+				F2515D586815915126074DCA /* VoiceGuide.swift */,
+				2CC5EED687A9150D12472A62 /* WarningEngine.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		D5BE867EC3DB06A245A80979 /* Providers */ = {
+			isa = PBXGroup;
+			children = (
+				EB30BB96C888139650FED613 /* OverpassClient.swift */,
+				99469758C3F83923587412F6 /* PlaceSearch.swift */,
+				7E5A702B333DE51B450BA167 /* RestrictionProcessor.swift */,
+				62B806E5872B9E91549DBDB4 /* RoutingProvider.swift */,
+			);
+			path = Providers;
+			sourceTree = "<group>";
+		};
+		1A6EBBFC189F3C958D53FDE6 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				E46BBE1B323C29DE1E1051E5 /* PrivacyInfo.xcprivacy */,
+				9A1F6E7DB1B28F8D365D3178 /* restrictions.json */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		1C66B536B76F08817C7F3042 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				144D1B737A1317A26978B3DC /* AboutView.swift */,
+				97A790D1A3BC64E741CCC421 /* NavigationScreen.swift */,
+				7B8E6C1A8B5E3AF24FA5DB21 /* SearchViews.swift */,
+				9274BA3D77088613B6BA1012 /* SettingsView.swift */,
+				6ADA4D2DF3FCC4AF20950DD7 /* Signs.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		9B16E9706C0FA4705A3114AC /* Supporting */ = {
+			isa = PBXGroup;
+			children = (
+				0378BDA348FF8DD3B3AFB681 /* Info.plist */,
+				24640863414B097BCFC91525 /* VietNavWatch.entitlements */,
+			);
+			path = Supporting;
+			sourceTree = "<group>";
+		};
+		6B3BFD96E68212D4E3B3115E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				06078010238D13928F7744EF /* VietNavWatch.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F4F2D7F47FFF4FA91AB23013 /* VietNavWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 25D97861DF5C3F134D215290 /* Build configuration list for PBXNativeTarget "VietNavWatch" */;
+			buildPhases = (
+				5B6DFF610C46BE7AF89C7F6C /* Sources */,
+				A6DEF8DBEC625DD1EAA2B6B3 /* Frameworks */,
+				A3BC81B82EAAD905978C3FBB /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VietNavWatch;
+			productName = VietNavWatch;
+			productReference = 06078010238D13928F7744EF /* VietNavWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		565B65C944A5FFA552F65A9D /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					F4F2D7F47FFF4FA91AB23013 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = A45ADE7277B001775F7FA16A /* Build configuration list for PBXProject "VietNavWatch" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				vi,
+			);
+			mainGroup = 36C51FFDB4C976282F98F4DF;
+			productRefGroup = 6B3BFD96E68212D4E3B3115E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F4F2D7F47FFF4FA91AB23013 /* VietNavWatch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A3BC81B82EAAD905978C3FBB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4169A9F3C6EB9313B771560E /* Assets.xcassets in Resources */,
+				4B8171581101FF0903B0DC14 /* PrivacyInfo.xcprivacy in Resources */,
+				0BA7405791FF76BE546C47DB /* restrictions.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5B6DFF610C46BE7AF89C7F6C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3DD8209351345D51F60F5FEF /* VietNavApp.swift in Sources */,
+				B51FAF75D284AD9C0F032ED4 /* Geo.swift in Sources */,
+				8A7F37771864F0042134AB5E /* Models.swift in Sources */,
+				8842966C29CC31FE6D3290E0 /* RuleStore.swift in Sources */,
+				5C7164962BD527B42F927421 /* Settings.swift in Sources */,
+				F6EF8E9C152F2FD890D233A8 /* Theme.swift in Sources */,
+				27A7DAA74615295AF915E993 /* TimeRules.swift in Sources */,
+				9804E603CD30CF2BF7D98A39 /* LocationService.swift in Sources */,
+				70C76A8FEA0FCAF86A1A7220 /* NavigationEngine.swift in Sources */,
+				2C3898A02585FD6B3A8182BA /* RouteComparer.swift in Sources */,
+				540456B62AF1E03A12EECE57 /* VoiceGuide.swift in Sources */,
+				46CA1DC3E107700A2E149695 /* WarningEngine.swift in Sources */,
+				5339A43035DDC895C9677DD4 /* OverpassClient.swift in Sources */,
+				A592A51E2B104CDA6A6E4F84 /* PlaceSearch.swift in Sources */,
+				1E6DC16B2038BB705E9DEBDB /* RestrictionProcessor.swift in Sources */,
+				7969DA506DAEB8FA2D758A17 /* RoutingProvider.swift in Sources */,
+				47339A8577C1DDB41CA1974D /* AboutView.swift in Sources */,
+				1150F493D203E5B22EBE116D /* NavigationScreen.swift in Sources */,
+				F95689C6D6E53C2BE696621C /* SearchViews.swift in Sources */,
+				D9FBD4AC9E9CD7A4B8672EFE /* SettingsView.swift in Sources */,
+				E92DD6DD0A70C18EE7303347 /* Signs.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		78723C71FE776F3D6113265E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				SDKROOT = watchos;
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		FA76E5DEC5032847A687DECE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				SDKROOT = watchos;
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		00E75CBE71D011C9333F1A12 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Supporting/VietNavWatch.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Supporting/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.VietNav;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		7CABE8ED0E70057BD4650B6C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Supporting/VietNavWatch.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Supporting/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.VietNav;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A45ADE7277B001775F7FA16A /* Build configuration list for PBXProject "VietNavWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				78723C71FE776F3D6113265E /* Debug */,
+				FA76E5DEC5032847A687DECE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		25D97861DF5C3F134D215290 /* Build configuration list for PBXNativeTarget "VietNavWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00E75CBE71D011C9333F1A12 /* Debug */,
+				7CABE8ED0E70057BD4650B6C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 565B65C944A5FFA552F65A9D /* Project object */;
+}

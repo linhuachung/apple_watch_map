@@ -1,0 +1,36 @@
+name: VietNavWatch
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    watchOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Điền Team ID của bạn (Xcode > Settings > Accounts), hoặc chọn Team trong Xcode sau khi generate.
+    DEVELOPMENT_TEAM: ""
+targets:
+  VietNavWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: VietNavWatch
+    info:
+      path: Supporting/Info.plist
+      properties:
+        CFBundleDisplayName: VietNav
+        WKApplication: true
+        # Chế độ nền "location" cho dẫn đường. Tài liệu Apple ghi UIBackgroundModes, bản watchOS cũ ghi WKBackgroundModes: khai cả hai.
+        WKBackgroundModes:
+          - location
+        UIBackgroundModes:
+          - location
+        NSLocationWhenInUseUsageDescription: "VietNav dùng vị trí của bạn để dẫn đường và cảnh báo. Tọa độ dọc tuyến được gửi tới máy chủ bản đồ (Apple, OpenStreetMap) để lấy đường và biển báo."
+        # Tùy chọn: dán Vietmap API key ở đây để khỏi gõ trên đồng hồ.
+        VIETMAP_API_KEY: ""
+    entitlements:
+      path: Supporting/VietNavWatch.entitlements
+      properties: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.VietNav
+        TARGETED_DEVICE_FAMILY: "4"
