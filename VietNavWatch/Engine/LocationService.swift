@@ -41,7 +41,6 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
 
     func startReal() {
         stopSimulation()
-        manager.pausesLocationUpdatesAutomatically = false
         if backgroundLocationDeclared { manager.allowsBackgroundLocationUpdates = true }
         manager.startUpdatingLocation()
         lastFixAt = Date()

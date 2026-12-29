@@ -225,4 +225,6 @@ Workflow bản mới: giới hạn thời gian từng bước, bước "Chẩn �
 
 Việc tiếp theo: đọc bước "Chẩn đoán máy" và các bước build trong run chạy bản workflow mới (kết quả và lỗi biên dịch hiện thành annotation ở trang run). Nếu cả hai build đều treo, thử `xcodebuild -downloadPlatform watchOS` hoặc đổi sang `macos-26` vào giờ ít người dùng. Chưa sửa code app khi chưa có log biên dịch. Không bắt đầu Đợt 2 trước khi CI xanh.
 
+Run #6 (`e4112a0`, `macos-26-intel`): máy được cấp ngay, `swift test` xanh, app đồng hồ được biên dịch lần đầu và lỗi ở hai API không có trên watchOS: `Menu` (`SearchViews.swift`, đã thay bằng `confirmationDialog`) và `pausesLocationUpdatesAutomatically` (`LocationService.swift`, đã bỏ). Cả project sinh tay lẫn project XcodeGen đều biên dịch tới code, nên file project không phải nguyên nhân. Run #4 treo ở `xcodebuild -list` không lặp lại.
+
 Lưu ý quy trình: `device_commit_files` không được ghi `.github/workflows/build.yml` (file được bảo vệ), nên người dùng tự chép file này.

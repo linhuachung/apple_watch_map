@@ -157,6 +157,7 @@ struct RoutePreviewView: View {
     @State private var errorText: String?
     /// Khi không có GPS (từ chối quyền), người dùng chọn điểm xuất phát thủ công để vẫn xem được lộ trình.
     @State private var manualOrigin: Place?
+    @State private var showingSaveOptions = false
 
     /// Đổi một trong các giá trị này thì tính lại đường.
     private struct LoadKey: Hashable {
@@ -307,16 +308,15 @@ struct RoutePreviewView: View {
         return extra <= 0 ? "Nhanh nhất" : "+\(extra) phút"
     }
 
+    // watchOS không có `Menu`, dùng hộp chọn.
     private var saveMenu: some View {
-        Menu {
-            Button { saved.setHome(place) } label: { Label("Đặt làm Nhà", systemImage: "house") }
-            Button { saved.setWork(place) } label: { Label("Đặt làm Cơ quan", systemImage: "building.2") }
-            Button { saved.toggleFavorite(place) } label: {
-                Label(saved.isFavorite(place) ? "Bỏ yêu thích" : "Thêm yêu thích",
-                      systemImage: saved.isFavorite(place) ? "star.slash" : "star")
-            }
-        } label: {
+        Button { showingSaveOptions = true } label: {
             Label("Lưu địa điểm", systemImage: "bookmark").font(.system(size: 13))
+        }
+        .confirmationDialog("Lưu địa điểm", isPresented: $showingSaveOptions) {
+            Button("Đặt làm Nhà") { saved.setHome(place) }
+            Button("Đặt làm Cơ quan") { saved.setWork(place) }
+            Button(saved.isFavorite(place) ? "Bỏ yêu thích" : "Thêm yêu thích") { saved.toggleFavorite(place) }
         }
     }
 
