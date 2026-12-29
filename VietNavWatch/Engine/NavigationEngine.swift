@@ -26,6 +26,11 @@ final class NavigationEngine: ObservableObject {
     /// Tăng mỗi lần có vị trí mới, để view cập nhật camera.
     @Published private(set) var tick = 0
 
+    /// Điểm đi sau điểm đang đến. Chỉ nằm trong bộ nhớ, tắt app là mất.
+    @Published var queue = StopQueue()
+    /// Đang tính đường tới điểm kế tiếp sau khi đến nơi.
+    @Published private(set) var isLoadingNext = false
+
     let warnings: WarningEngine
     private let settings: AppSettings
     private let voice: VoiceGuide
@@ -57,6 +62,7 @@ final class NavigationEngine: ObservableObject {
 
     func start(route: NavRoute, destination: Place) {
         self.destination = destination
+        queue.remove(destination)
         lastFasterCheck = Date()
         lastSwitch = .distantPast
         notice = nil
@@ -71,8 +77,28 @@ final class NavigationEngine: ObservableObject {
         previousRoute = nil
         apply(route: route)
         state = .navigating
-        voice.speak("Bắt đầu dẫn đường", interrupt: true)
+        voice.speak(tr("Bắt đầu dẫn đường", "Starting navigation"), interrupt: true)
         voice.haptic(.warning)
+    }
+
+    /// Đã đến một điểm dừng: tính đường tới điểm kế tiếp trong hàng rồi đi luôn.
+    func continueToNextStop(from origin: CLLocationCoordinate2D) async {
+        guard state == .arrived, !isLoadingNext, let next = queue.stops.first else { return }
+        isLoadingNext = true
+        defer { isLoadingNext = false }
+        notice = nil
+        let epoch = routeEpoch
+        do {
+            let route = try await settings.routingProvider().route(from: origin, to: next.coordinate,
+                                                                   vehicle: settings.vehicle,
+                                                                   options: settings.routeOptions)
+            // Người dùng có thể đã bấm "Xong" trong lúc chờ.
+            guard state == .arrived, routeEpoch == epoch else { return }
+            start(route: route, destination: next)
+        } catch {
+            guard state == .arrived, routeEpoch == epoch else { return }
+            notice = error.localizedDescription
+        }
     }
 
     /// Đặt tuyến mới và đưa mọi trạng thái dẫn đường về đầu tuyến đó.
@@ -124,7 +150,7 @@ final class NavigationEngine: ObservableObject {
         if proj.distance > tolerance {
             // Lệch tuyến: đợi vài lần đo liên tiếp rồi tính lại đường.
             offRouteCount += 1
-            if offRouteCount == 2, notice == nil { notice = "Lệch tuyến"; offRouteNotice = true }
+            if offRouteCount == 2, notice == nil { notice = tr("Lệch tuyến", "Off route"); offRouteNotice = true }
             snapped = loc.coordinate
             if loc.course >= 0, loc.speed > 1.5 { heading = loc.course }
             if offRouteCount >= 4 { reroute(from: loc) }
@@ -155,7 +181,7 @@ final class NavigationEngine: ObservableObject {
         if route.path.length - along < 25 {
             state = .arrived
             warnings.stop()
-            voice.speak("Bạn đã đến nơi", interrupt: true)
+            voice.speak(tr("Bạn đã đến nơi", "You have arrived"), interrupt: true)
             voice.haptic(.arrive)
         }
         tick += 1
@@ -172,16 +198,16 @@ final class NavigationEngine: ObservableObject {
         if done.contains(bucket) { return }
         for t in thresholds where t >= bucket { done.insert(t) }
         announced[step.id] = done
-        // Lời "Bạn đã đến nơi" do update() đọc khi trạng thái chuyển sang đến nơi; ở đây không đọc lần hai.
+        // Lời tr("Bạn đã đến nơi", "You have arrived") do update() đọc khi trạng thái chuyển sang đến nơi; ở đây không đọc lần hai.
         if step.kind == .arrive && bucket <= 25 { return }
 
         let text: String
         if bucket <= 25 {
-            text = step.kind == .arrive ? "Bạn đã đến nơi" : "\(step.spokenPhrase) ngay"
+            text = step.kind == .arrive ? tr("Bạn đã đến nơi", "You have arrived") : tr("\(step.spokenPhrase) ngay", "\(step.spokenPhrase) now")
         } else if step.kind == .arrive {
-            text = "Sau \(Fmt.spokenDistance(d)), đến nơi"
+            text = tr("Sau \(Fmt.spokenDistance(d)), đến nơi", "In \(Fmt.spokenDistance(d)), you will arrive")
         } else {
-            text = "Sau \(Fmt.spokenDistance(d)), \(step.spokenPhrase.lowercased())"
+            text = tr("Sau \(Fmt.spokenDistance(d)), \(step.spokenPhrase.lowercased())", "In \(Fmt.spokenDistance(d)), \(step.spokenPhrase.lowercased())")
         }
         voice.speak(text, interrupt: true)
         voice.markTurnPrompt()
@@ -199,13 +225,13 @@ final class NavigationEngine: ObservableObject {
     // MARK: Tính lại đường
 
     private func reroute(from loc: CLLocation) {
-        // Lỗi liên tiếp (mất mạng) thì giãn dần 8, 16, 32, 64 giây và chỉ đọc "Đang tìm đường mới" một lần.
+        // Lỗi liên tiếp (mất mạng) thì giãn dần 8, 16, 32, 64 giây và chỉ đọc tr("Đang tìm đường mới", "Finding a new route") một lần.
         let wait = 8.0 * pow(2.0, Double(min(rerouteFailures, 3)))
         guard !isRerouting, let dest = destination,
               Date().timeIntervalSince(lastReroute) > wait else { return }
         lastReroute = Date()
         isRerouting = true
-        if rerouteFailures == 0 { voice.speak("Đang tìm đường mới", interrupt: true) }
+        if rerouteFailures == 0 { voice.speak(tr("Đang tìm đường mới", "Finding a new route"), interrupt: true) }
         let provider = settings.routingProvider()
         let vehicle = settings.vehicle
         let options = settings.routeOptions
@@ -218,7 +244,7 @@ final class NavigationEngine: ObservableObject {
                                                       vehicle: vehicle, options: options) else {
                 guard rerouteToken == token else { return }
                 rerouteFailures += 1
-                if state == .navigating { notice = "Chưa tìm được đường, đang thử lại"; offRouteNotice = true }
+                if state == .navigating { notice = tr("Chưa tìm được đường, đang thử lại", "No route yet, retrying"); offRouteNotice = true }
                 return
             }
             // Bỏ kết quả nếu đã dừng, đã bắt đầu chuyến mới hoặc đã đổi tuyến trong lúc chờ.
@@ -227,7 +253,7 @@ final class NavigationEngine: ObservableObject {
             offRouteNotice = false
             notice = nil
             apply(route: new)
-            voice.speak("Đã có đường mới", interrupt: true)
+            voice.speak(tr("Đã có đường mới", "New route found"), interrupt: true)
         }
     }
 
@@ -239,7 +265,7 @@ final class NavigationEngine: ObservableObject {
         notice = nil
         lastSwitch = Date().addingTimeInterval(900)
         apply(route: prev)
-        voice.speak("Đã quay lại đường cũ", interrupt: true)
+        voice.speak(tr("Đã quay lại đường cũ", "Back on the previous route"), interrupt: true)
     }
 
     // MARK: Tự đổi sang đường nhanh hơn
@@ -280,9 +306,9 @@ final class NavigationEngine: ObservableObject {
             previousRoute = current
             apply(route: decision.route)
             let mins = max(1, Int((decision.savedSeconds / 60).rounded()))
-            notice = "Đường nhanh hơn \(mins) phút"
+            notice = tr("Đường nhanh hơn \(mins) phút", "Route \(mins) min faster")
             canUndoSwitch = true
-            voice.speak("Có đường nhanh hơn \(mins) phút. Đã chuyển sang đường mới.")
+            voice.speak(tr("Có đường nhanh hơn \(mins) phút. Đã chuyển sang đường mới.", "Found a route \(mins) minutes faster. Switched to it."))
             voice.haptic(.warning)
             let token = UUID()
             noticeToken = token

@@ -19,7 +19,7 @@ enum PlaceSearch {
         }
         let resp = try await MKLocalSearch(request: req).start()
         return resp.mapItems.prefix(8).map { item in
-            Place(name: item.name ?? "Địa điểm",
+            Place(name: item.name ?? tr("Địa điểm", "Place"),
                   subtitle: item.placemark.title ?? "",
                   lat: item.placemark.coordinate.latitude,
                   lon: item.placemark.coordinate.longitude)
@@ -40,7 +40,7 @@ enum PlaceSearch {
             URLQueryItem(name: "format", value: "jsonv2"),
             URLQueryItem(name: "limit", value: "8"),
             URLQueryItem(name: "countrycodes", value: "vn"),
-            URLQueryItem(name: "accept-language", value: "vi"),
+            URLQueryItem(name: "accept-language", value: Lang.current.rawValue),
         ]
         var req = URLRequest(url: comps.url!)
         req.setValue("VietNavWatch/1.0 (watchOS navigation app)", forHTTPHeaderField: "User-Agent")

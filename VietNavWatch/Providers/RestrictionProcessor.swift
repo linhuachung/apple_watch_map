@@ -75,7 +75,7 @@ enum RestrictionProcessor {
             // 2. Đường một chiều theo giờ.
             if let raw = w.tags["oneway:conditional"] {
                 for entry in ConditionalParser.parse(raw) where ["yes", "-1", "true", "1"].contains(entry.value) {
-                    found.append((kind: .oneWay, sched: entry.schedule, note: "Một chiều theo giờ", needsDirection: true, value: entry.value))
+                    found.append((kind: .oneWay, sched: entry.schedule, note: tr("Một chiều theo giờ", "Timed one-way"), needsDirection: true, value: entry.value))
                 }
             }
 
@@ -123,7 +123,7 @@ enum RestrictionProcessor {
                     for s in spans {
                         for m in matched {
                             guard let sched = m.rule.schedule else { continue }
-                            var note = m.rule.segment.map { "Đoạn: \($0)" }
+                            var note = m.rule.segment.map { tr("Đoạn: \($0)", "Segment: \($0)") }
                             if let n = m.rule.note { note = [note, n].compactMap { $0 }.joined(separator: ". ") }
                             out.append(RouteRestriction(
                                 id: "rule-\(m.rule.id)-\(w.id)-\(Int(s.start / 40))",

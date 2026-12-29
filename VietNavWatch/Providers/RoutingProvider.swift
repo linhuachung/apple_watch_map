@@ -7,10 +7,10 @@ enum RoutingError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noRoute: return "Không tìm được đường đi"
-        case .badResponse: return "Dữ liệu đường đi không hợp lệ"
-        case .missingKey: return "Thiếu API key"
-        case .http(let c): return "Máy chủ báo lỗi \(c)"
+        case .noRoute: return tr("Không tìm được đường đi", "No route found")
+        case .badResponse: return tr("Dữ liệu đường đi không hợp lệ", "Invalid route data")
+        case .missingKey: return tr("Thiếu API key", "Missing API key")
+        case .http(let c): return tr("Máy chủ báo lỗi \(c)", "Server error \(c)")
         }
     }
 }

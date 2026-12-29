@@ -1,14 +1,30 @@
 import Foundation
 import CoreLocation
 
+// MARK: - Ngôn ngữ
+
+/// Ngôn ngữ hiển thị và giọng đọc. Đổi trong Cài đặt của app đồng hồ.
+enum Lang: String, CaseIterable, Identifiable {
+    case vi, en
+    var id: String { rawValue }
+    var title: String { self == .vi ? "Tiếng Việt" : "English" }
+    var speechCode: String { self == .vi ? "vi-VN" : "en-US" }
+    static var current: Lang = .vi
+}
+
+/// Chọn câu theo ngôn ngữ đang dùng.
+func tr(_ vi: String, _ en: String) -> String {
+    Lang.current == .vi ? vi : en
+}
+
 enum VehicleType: String, CaseIterable, Codable, Identifiable {
     case motorcycle, car, truck
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .motorcycle: return "Xe máy"
-        case .car: return "Ô tô"
-        case .truck: return "Xe tải"
+        case .motorcycle: return tr("Xe máy", "Motorbike")
+        case .car: return tr("Ô tô", "Car")
+        case .truck: return tr("Xe tải", "Truck")
         }
     }
     var symbol: String {
@@ -41,6 +57,30 @@ struct Place: Identifiable, Hashable, Codable {
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lon) }
 }
 
+// MARK: - Nhiều điểm dừng
+
+/// Các điểm sẽ đi sau điểm đang đến, theo thứ tự thêm vào.
+struct StopQueue: Equatable {
+    static let limit = 5
+    private(set) var stops: [Place] = []
+
+    var isFull: Bool { stops.count >= Self.limit }
+
+    func contains(_ place: Place) -> Bool { stops.contains { $0.id == place.id } }
+
+    /// Trả về false nếu hàng đã đầy hoặc đã có điểm này.
+    @discardableResult
+    mutating func add(_ place: Place) -> Bool {
+        guard !isFull, !contains(place) else { return false }
+        stops.append(place)
+        return true
+    }
+
+    mutating func remove(_ place: Place) {
+        stops.removeAll { $0.id == place.id }
+    }
+}
+
 // MARK: - Chỉ dẫn rẽ
 
 enum ManeuverKind {
@@ -49,18 +89,18 @@ enum ManeuverKind {
 
     var phrase: String {
         switch self {
-        case .depart: return "Bắt đầu đi"
-        case .straight: return "Đi thẳng"
-        case .slightLeft: return "Chếch sang trái"
-        case .left: return "Rẽ trái"
-        case .sharpLeft: return "Rẽ gắt sang trái"
-        case .slightRight: return "Chếch sang phải"
-        case .right: return "Rẽ phải"
-        case .sharpRight: return "Rẽ gắt sang phải"
-        case .uTurn: return "Quay đầu xe"
-        case .roundabout: return "Vào vòng xuyến"
-        case .merge: return "Nhập làn"
-        case .arrive: return "Đến nơi"
+        case .depart: return tr("Bắt đầu đi", "Head out")
+        case .straight: return tr("Đi thẳng", "Continue straight")
+        case .slightLeft: return tr("Chếch sang trái", "Bear left")
+        case .left: return tr("Rẽ trái", "Turn left")
+        case .sharpLeft: return tr("Rẽ gắt sang trái", "Turn sharp left")
+        case .slightRight: return tr("Chếch sang phải", "Bear right")
+        case .right: return tr("Rẽ phải", "Turn right")
+        case .sharpRight: return tr("Rẽ gắt sang phải", "Turn sharp right")
+        case .uTurn: return tr("Quay đầu xe", "Make a U-turn")
+        case .roundabout: return tr("Vào vòng xuyến", "Enter the roundabout")
+        case .merge: return tr("Nhập làn", "Merge")
+        case .arrive: return tr("Đến nơi", "Arrive")
         }
     }
 
@@ -95,7 +135,7 @@ struct Step: Identifiable {
 
     var spokenPhrase: String {
         if let road = roadName, !road.isEmpty, kind != .arrive, kind != .depart {
-            return "\(kind.phrase) vào \(road)"
+            return tr("\(kind.phrase) vào \(road)", "\(kind.phrase) onto \(road)")
         }
         return kind.phrase
     }
@@ -118,12 +158,12 @@ enum HazardGroup: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .camera: return "Camera, tốc độ"
-        case .stopYield: return "Biển dừng, nhường đường"
-        case .rail: return "Đường sắt"
-        case .calming: return "Gờ giảm tốc"
-        case .pedestrian: return "Vạch qua đường"
-        case .signals: return "Đèn giao thông"
+        case .camera: return tr("Camera, tốc độ", "Cameras, speed")
+        case .stopYield: return tr("Biển dừng, nhường đường", "Stop and yield signs")
+        case .rail: return tr("Đường sắt", "Railway")
+        case .calming: return tr("Gờ giảm tốc", "Speed bump")
+        case .pedestrian: return tr("Vạch qua đường", "Crosswalk")
+        case .signals: return tr("Đèn giao thông", "Traffic light")
         }
     }
     var defaultOn: Bool { self != .signals }
@@ -134,15 +174,15 @@ enum HazardKind: String {
 
     var title: String {
         switch self {
-        case .speedCamera: return "Camera tốc độ"
-        case .redLightCamera: return "Camera đèn đỏ"
-        case .stop: return "Biển dừng"
-        case .giveWay: return "Nhường đường"
-        case .railCrossing: return "Giao đường sắt"
-        case .speedBump: return "Gờ giảm tốc"
-        case .pedestrian: return "Vạch qua đường"
-        case .trafficSignal: return "Đèn giao thông"
-        case .speedSign: return "Biển giới hạn tốc độ"
+        case .speedCamera: return tr("Camera tốc độ", "Speed camera")
+        case .redLightCamera: return tr("Camera đèn đỏ", "Red light camera")
+        case .stop: return tr("Biển dừng", "Stop sign")
+        case .giveWay: return tr("Nhường đường", "Give way")
+        case .railCrossing: return tr("Giao đường sắt", "Railway crossing")
+        case .speedBump: return tr("Gờ giảm tốc", "Speed bump")
+        case .pedestrian: return tr("Vạch qua đường", "Crosswalk")
+        case .trafficSignal: return tr("Đèn giao thông", "Traffic light")
+        case .speedSign: return tr("Biển giới hạn tốc độ", "Speed limit sign")
         }
     }
 
@@ -311,13 +351,13 @@ enum Fmt {
         }
         let km = m / 1000
         let s = km < 10 ? String(format: "%.1f", km) : String(format: "%.0f", km)
-        return s.replacingOccurrences(of: ".", with: ",") + " km"
+        return s.replacingOccurrences(of: ".", with: tr(",", ".")) + " km"
     }
 
     static func duration(_ s: Double) -> String {
         let mins = Int((s / 60).rounded())
-        if mins < 60 { return "\(max(1, mins)) phút" }
-        return "\(mins / 60) giờ \(mins % 60) phút"
+        if mins < 60 { return tr("\(max(1, mins)) phút", "\(max(1, mins)) min") }
+        return tr("\(mins / 60) giờ \(mins % 60) phút", "\(mins / 60) h \(mins % 60) min")
     }
 
     static func clock(afterSeconds s: Double) -> String {
@@ -345,19 +385,19 @@ enum Fmt {
 
     static func spokenDistance(_ m: Double) -> String {
         if m >= 1000 {
-            return String(format: "%.1f", m / 1000).replacingOccurrences(of: ".", with: ",") + " ki lô mét"
+            return String(format: "%.1f", m / 1000).replacingOccurrences(of: ".", with: tr(",", ".")) + tr(" ki lô mét", " kilometers")
         }
         let step: Double = m > 200 ? 50 : 10
         let r = max(10, (m / step).rounded() * step)
-        if r >= 1000 { return "1,0 ki lô mét" }
-        return "\(Int(r)) mét"
+        if r >= 1000 { return tr("1,0 ki lô mét", "1 kilometer") }
+        return tr("\(Int(r)) mét", "\(Int(r)) meters")
     }
 
     /// 2500 -> "2,5 tấn"
     static func tons(_ kg: Int) -> String {
         let t = Double(kg) / 1000
         let s = t == t.rounded() ? String(format: "%.0f", t) : String(format: "%.1f", t)
-        return s.replacingOccurrences(of: ".", with: ",") + " tấn"
+        return s.replacingOccurrences(of: ".", with: tr(",", ".")) + tr(" tấn", " t")
     }
 
     static func dateTime(_ date: Date) -> String {

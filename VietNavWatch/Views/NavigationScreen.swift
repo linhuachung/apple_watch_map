@@ -31,7 +31,7 @@ struct NavigationScreen: View {
                 topBanner
                 if showsChips { chipRow }
                 if location.gpsLost {
-                    noticeBanner("Mất GPS", icon: "location.slash.fill")
+                    noticeBanner(tr("Mất GPS", "GPS lost"), icon: "location.slash.fill")
                 } else if let n = nav.notice {
                     noticeBanner(n)
                 }
@@ -50,9 +50,9 @@ struct NavigationScreen: View {
             scheduleZoomReset()
         }
         .onAppear { updateCamera(force: true) }
-        .confirmationDialog("Kết thúc dẫn đường?", isPresented: $confirmEnd) {
-            Button("Tiếp tục dẫn đường", role: .cancel) {}
-            Button("Kết thúc", role: .destructive) { nav.stop() }
+        .confirmationDialog(tr("Kết thúc dẫn đường?", "End navigation?"), isPresented: $confirmEnd) {
+            Button(tr("Tiếp tục dẫn đường", "Keep navigating"), role: .cancel) {}
+            Button(tr("Kết thúc", "End"), role: .destructive) { nav.stop() }
         }
     }
 
@@ -141,7 +141,7 @@ struct NavigationScreen: View {
                     .font(.system(size: 36, weight: .heavy, design: .rounded))
                     .minimumScaleFactor(0.6).lineLimit(1)
             }
-            Text(nav.isRerouting ? "Đang tìm đường mới…" : (step.roadName ?? step.kind.phrase))
+            Text(nav.isRerouting ? tr("Đang tìm đường mới…", "Finding a new route…") : (step.roadName ?? step.kind.phrase))
                 .font(.system(size: 17, weight: .semibold))
                 .lineLimit(shownWarning == nil ? 2 : 1).minimumScaleFactor(0.75)
                 .multilineTextAlignment(.center)
@@ -174,7 +174,7 @@ struct NavigationScreen: View {
                 Text(Fmt.distance(nav.distanceToManeuver))
                     .font(.system(size: 28, weight: .heavy, design: .rounded))
                     .minimumScaleFactor(0.8).lineLimit(1)
-                Text(nav.isRerouting ? "Đang tìm đường mới…" : (step.roadName ?? step.kind.phrase))
+                Text(nav.isRerouting ? tr("Đang tìm đường mới…", "Finding a new route…") : (step.roadName ?? step.kind.phrase))
                     .font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
             }
             Spacer(minLength: 0)
@@ -201,7 +201,7 @@ struct NavigationScreen: View {
             case .info: return palette.text
             }
         }()
-        let subtitle = [w.detail, unverified ? "chưa xác minh" : nil].compactMap { $0 }.joined(separator: " · ")
+        let subtitle = [w.detail, unverified ? tr("chưa xác minh", "unverified") : nil].compactMap { $0 }.joined(separator: " · ")
         return HStack(spacing: 8) {
             if let kind = w.hazardKind {
                 HazardSign(kind: kind, limit: w.limit, size: 34)
@@ -223,7 +223,7 @@ struct NavigationScreen: View {
         .background(bannerBackground(fill, dashed: unverified))
         .foregroundStyle(dimmed ? Color.white : textColor)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(Fmt.distance(w.distance)), \(w.title), \(w.detail ?? "")\(unverified ? ", chưa xác minh" : "")")
+        .accessibilityLabel("\(Fmt.distance(w.distance)), \(w.title), \(w.detail ?? "")\(unverified ? tr(", chưa xác minh", ", unverified") : "")")
     }
 
     /// Đang ở trong đoạn cấm theo giờ: thu thành chip "đến HH:mm" để banner trên cùng vẫn là lời rẽ.
@@ -239,7 +239,7 @@ struct NavigationScreen: View {
 
     private var undoButton: some View {
         Button { nav.undoSwitch() } label: {
-            Label("Quay lại đường cũ", systemImage: "arrow.uturn.backward")
+            Label(tr("Quay lại đường cũ", "Previous route"), systemImage: "arrow.uturn.backward")
                 .font(.system(size: 13, weight: .bold))
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
@@ -257,7 +257,7 @@ struct NavigationScreen: View {
                         RestrictionSign(kind: rk, vehicle: settings.vehicle, size: 24,
                                         unverified: w.severity == .warning)
                     }
-                    Text(w.distance <= 0 ? (w.detail ?? "đang cấm") : Fmt.distance(w.distance))
+                    Text(w.distance <= 0 ? (w.detail ?? tr("đang cấm", "in force")) : Fmt.distance(w.distance))
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                 }
                 .padding(.horizontal, 6).padding(.vertical, 2)
@@ -280,9 +280,26 @@ struct NavigationScreen: View {
 
     private var arrivedBanner: some View {
         VStack(spacing: 6) {
-            Label("Đã đến nơi", systemImage: "mappin.circle.fill").font(.headline)
+            Label(tr("Đã đến nơi", "Arrived"), systemImage: "mappin.circle.fill").font(.headline)
+            if settings.multiStop, let next = nav.queue.stops.first {
+                Button {
+                    guard let origin = location.location?.coordinate ?? nav.destination?.coordinate else { return }
+                    Recents.add(next)
+                    Task { await nav.continueToNextStop(from: origin) }
+                } label: {
+                    if nav.isLoadingNext {
+                        ProgressView()
+                    } else {
+                        Text(tr("Đi tiếp: \(next.name)", "Next: \(next.name)"))
+                            .font(.headline).lineLimit(1)
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                    }
+                }
+                .buttonStyle(.borderedProminent).tint(palette.route)
+                .disabled(nav.isLoadingNext)
+            }
             Button { nav.stop() } label: {
-                Text("Xong").font(.headline).frame(maxWidth: .infinity, minHeight: 36)
+                Text(tr("Xong", "Done")).font(.headline).frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.borderedProminent).tint(.white).foregroundStyle(.black)
         }
@@ -321,7 +338,7 @@ struct NavigationScreen: View {
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.borderedProminent).tint(.red)
-            .accessibilityLabel("Kết thúc dẫn đường")
+            .accessibilityLabel(tr("Kết thúc dẫn đường", "End navigation"))
         }
     }
 
@@ -335,6 +352,6 @@ struct NavigationScreen: View {
         .background(Circle().fill(warnings.speeding ? palette.danger : (dimmed ? Color.black : palette.pill)))
         .overlay(Circle().strokeBorder(warnings.speeding ? Color.white : Color.clear, lineWidth: 2))
         .foregroundStyle(warnings.speeding ? .white : (dimmed ? Color.white : palette.pillText))
-        .accessibilityLabel("Tốc độ \(Int(nav.speedKmh.rounded())) ki lô mét trên giờ")
+        .accessibilityLabel(tr("Tốc độ \(Int(nav.speedKmh.rounded())) ki lô mét trên giờ", "Speed \(Int(nav.speedKmh.rounded())) kilometers per hour"))
     }
 }

@@ -70,7 +70,8 @@ struct Schedule: Hashable {
 
     static func dayText(_ days: Set<Int>) -> String {
         if days.count == 7 || days.isEmpty { return "" }
-        let names = ["", "T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+        let names = Lang.current == .vi ? ["", "T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+                                        : ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         let sorted = days.sorted()
         var parts: [String] = []
         var i = 0

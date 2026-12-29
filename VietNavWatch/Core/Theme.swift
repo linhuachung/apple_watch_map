@@ -5,9 +5,9 @@ enum ThemeMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .auto: return "Tự động"
-        case .light: return "Sáng"
-        case .dark: return "Tối"
+        case .auto: return tr("Tự động", "Auto")
+        case .light: return tr("Sáng", "Light")
+        case .dark: return tr("Tối", "Dark")
         }
     }
     var symbol: String {
@@ -103,6 +103,8 @@ struct ThemedRoot<Content: View>: View {
             let scheme = ThemeResolver.scheme(for: settings.themeMode, at: ctx.date)
             let p = scheme == .dark ? Palette.dark : Palette.light
             content()
+                // Đổi ngôn ngữ thì dựng lại toàn bộ màn hình để chữ cập nhật ngay.
+                .id(settings.lang)
                 .environment(\.palette, p)
                 .environment(\.colorScheme, scheme)
         }

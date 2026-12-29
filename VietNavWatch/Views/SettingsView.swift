@@ -8,118 +8,123 @@ struct SettingsView: View {
 
     var body: some View {
         List {
-            Section("Giao diện") {
-                Picker("Giao diện", selection: $settings.themeMode) {
+            Section(tr("Giao diện", "Appearance")) {
+                // Nhãn ghi cả hai thứ tiếng để ai lỡ đổi nhầm vẫn tìm lại được.
+                Picker("Ngôn ngữ / Language", selection: $settings.lang) {
+                    ForEach(Lang.allCases) { Text($0.title).tag($0) }
+                }
+                Picker(tr("Giao diện", "Appearance"), selection: $settings.themeMode) {
                     ForEach(ThemeMode.allCases) { m in
                         Label(m.title, systemImage: m.symbol).tag(m)
                     }
                 }
                 if settings.themeMode == .auto {
-                    Text("Sáng từ 07:00 đến 17:00, tối còn lại. Bản đồ đổi theo.")
+                    Text(tr("Sáng từ 07:00 đến 17:00, tối còn lại. Bản đồ đổi theo.", "Light from 07:00 to 17:00, dark otherwise. The map follows."))
                         .font(.caption2).foregroundStyle(.secondary)
                 }
-                Toggle("Chỉ mũi tên", isOn: $settings.arrowOnly)
-                Text("Ẩn bản đồ khi dẫn đường, mũi tên và khoảng cách to hơn.")
+                Toggle(tr("Chỉ mũi tên", "Arrow only"), isOn: $settings.arrowOnly)
+                Text(tr("Ẩn bản đồ khi dẫn đường, mũi tên và khoảng cách to hơn.", "Hide the map while navigating; bigger arrow and distance."))
                     .font(.caption2).foregroundStyle(.secondary)
             }
 
-            Section("Phương tiện") {
-                Picker("Loại xe", selection: $settings.vehicle) {
+            Section(tr("Phương tiện", "Vehicle")) {
+                Picker(tr("Loại xe", "Type"), selection: $settings.vehicle) {
                     ForEach(VehicleType.allCases) { v in
                         Label(v.title, systemImage: v.symbol).tag(v)
                     }
                 }
                 if settings.vehicle == .truck {
-                    Stepper("Tải trọng: \(Fmt.tons(settings.truckWeightKg))",
+                    Stepper(tr("Tải trọng: \(Fmt.tons(settings.truckWeightKg))", "Weight: \(Fmt.tons(settings.truckWeightKg))"),
                             value: $settings.truckWeightKg, in: 500...40_000, step: 500)
-                    Text("Dùng để lọc luật cấm theo tải trọng và gửi cho Vietmap. Apple Maps không có chế độ xe tải nên chỉ cảnh báo, không tự né đường cấm.")
+                    Text(tr("Dùng để lọc luật cấm theo tải trọng và gửi cho Vietmap. Apple Maps không có chế độ xe tải nên chỉ cảnh báo, không tự né đường cấm.", "Used to filter weight-based bans and sent to Vietmap. Apple Maps has no truck mode, so you get alerts but routes do not avoid banned roads."))
                         .font(.caption2).foregroundStyle(.secondary)
                 }
             }
 
-            Section("Tuyến đường") {
-                Toggle("Tránh thu phí", isOn: $settings.avoidTolls)
-                Toggle("Tránh cao tốc", isOn: $settings.avoidHighways)
-                Toggle("Lớp giao thông trực tiếp", isOn: $settings.showTraffic)
-                Toggle("Tự đổi sang đường nhanh hơn", isOn: $settings.autoReroute)
+            Section(tr("Tuyến đường", "Route")) {
+                Toggle(tr("Nhiều điểm dừng", "Multiple stops"), isOn: $settings.multiStop)
+                Toggle(tr("Tránh thu phí", "Avoid tolls"), isOn: $settings.avoidTolls)
+                Toggle(tr("Tránh cao tốc", "Avoid highways"), isOn: $settings.avoidHighways)
+                Toggle(tr("Lớp giao thông trực tiếp", "Live traffic layer"), isOn: $settings.showTraffic)
+                Toggle(tr("Tự đổi sang đường nhanh hơn", "Auto switch to faster route"), isOn: $settings.autoReroute)
                 if settings.autoReroute {
-                    Text("Cứ 5 phút kiểm tra lại (khi còn trên 20 phút đường). Chỉ đổi khi nhanh hơn ít nhất 4 phút và 10%, rồi báo bằng giọng nói; có nút quay lại đường cũ trong 20 giây. App chưa kiểm tra giờ cấm của tuyến mới trước khi đổi, hãy để ý cảnh báo sau khi đổi. Xe tải chỉ tự đổi khi dùng Vietmap, vì Apple Maps không có tuyến xe tải.")
+                    Text(tr("Cứ 5 phút kiểm tra lại (khi còn trên 20 phút đường). Chỉ đổi khi nhanh hơn ít nhất 4 phút và 10%, rồi báo bằng giọng nói; có nút quay lại đường cũ trong 20 giây. App chưa kiểm tra giờ cấm của tuyến mới trước khi đổi, hãy để ý cảnh báo sau khi đổi. Xe tải chỉ tự đổi khi dùng Vietmap, vì Apple Maps không có tuyến xe tải.", "Checks every 5 minutes (when more than 20 minutes remain). Switches only if at least 4 minutes and 10% faster, announces it, and offers the previous route for 20 seconds. Time bans on the new route are not checked before switching, so watch for alerts. Trucks switch only with Vietmap, since Apple Maps has no truck routes."))
                         .font(.caption2).foregroundStyle(.secondary)
                 }
             }
 
-            Section("Cảnh báo") {
+            Section(tr("Cảnh báo", "Alerts")) {
                 ForEach(HazardGroup.allCases) { g in
                     Toggle(g.title, isOn: Binding(
                         get: { settings.isEnabled(g) },
                         set: { settings.setEnabled(g, $0) }
                     ))
                 }
-                Stepper("Quá tốc độ: +\(settings.speedTolerance) km/h",
+                Stepper(tr("Quá tốc độ: +\(settings.speedTolerance) km/h", "Speeding: +\(settings.speedTolerance) km/h"),
                         value: $settings.speedTolerance, in: 0...20, step: 1)
             }
 
-            Section("Khung giờ cấm") {
-                Toggle("Cảnh báo khung giờ cấm", isOn: $settings.restrictionsEnabled)
+            Section(tr("Khung giờ cấm", "Time bans")) {
+                Toggle(tr("Cảnh báo khung giờ cấm", "Time ban alerts"), isOn: $settings.restrictionsEnabled)
                 if settings.restrictionsEnabled {
-                    Toggle("Hiện cả luật chưa xác minh", isOn: $settings.showUnverified)
+                    Toggle(tr("Hiện cả luật chưa xác minh", "Show unverified rules"), isOn: $settings.showUnverified)
                     if settings.showUnverified {
-                        Toggle("Đọc to luật chưa xác minh", isOn: $settings.speakUnverified)
+                        Toggle(tr("Đọc to luật chưa xác minh", "Speak unverified rules"), isOn: $settings.speakUnverified)
                     }
-                    NavigationLink("Xem luật đang dùng") { RulesListView() }
+                    NavigationLink(tr("Xem luật đang dùng", "View current rules")) { RulesListView() }
                     Text(rulesStatus).font(.caption2).foregroundStyle(.secondary)
-                    Button("Cập nhật luật ngay") {
+                    Button(tr("Cập nhật luật ngay", "Update rules now")) {
                         Task { await rules.refresh(urlString: settings.rulesURL, force: true) }
                     }
                 }
-                Text("Nguồn: thẻ cấm theo giờ trên OpenStreetMap và file luật tự cập nhật. Luật chưa xác minh chỉ để tham khảo, hãy luôn theo biển báo thực tế.")
+                Text(tr("Nguồn: thẻ cấm theo giờ trên OpenStreetMap và file luật tự cập nhật. Luật chưa xác minh chỉ để tham khảo, hãy luôn theo biển báo thực tế.", "Source: OpenStreetMap time-ban tags and an auto-updated rules file. Unverified rules are for reference only; always follow road signs."))
                     .font(.caption2).foregroundStyle(.secondary)
             }
 
-            Section("Địa điểm đã lưu") {
+            Section(tr("Địa điểm đã lưu", "Saved places")) {
                 if let h = saved.home {
                     Button(role: .destructive) { saved.setHome(nil) } label: {
-                        Label("Xóa Nhà: \(h.name)", systemImage: "house")
+                        Label(tr("Xóa Nhà: \(h.name)", "Delete Home: \(h.name)"), systemImage: "house")
                     }
                 }
                 if let w = saved.work {
                     Button(role: .destructive) { saved.setWork(nil) } label: {
-                        Label("Xóa Cơ quan: \(w.name)", systemImage: "building.2")
+                        Label(tr("Xóa Cơ quan: \(w.name)", "Delete Work: \(w.name)"), systemImage: "building.2")
                     }
                 }
                 if saved.home == nil && saved.work == nil {
-                    Text("Tìm một địa điểm, rồi bấm biểu tượng nhà hoặc cơ quan ở màn lộ trình.")
+                    Text(tr("Tìm một địa điểm, rồi bấm biểu tượng nhà hoặc cơ quan ở màn lộ trình.", "Search for a place, then tap the save button on the route screen."))
                         .font(.caption2).foregroundStyle(.secondary)
                 }
             }
 
-            Section("Âm thanh") {
-                Toggle("Giọng nói", isOn: $settings.voiceEnabled)
-                if settings.voiceEnabled && !VoiceGuide.hasVietnameseVoice {
-                    Label("Đồng hồ chưa có giọng tiếng Việt nên app sẽ không đọc to. Chỉ có chữ và rung.",
+            Section(tr("Âm thanh", "Sound")) {
+                Toggle(tr("Giọng nói", "Voice"), isOn: $settings.voiceEnabled)
+                if settings.voiceEnabled && !VoiceGuide.hasVoice {
+                    Label(tr("Đồng hồ chưa có giọng tiếng Việt nên app sẽ không đọc to. Chỉ có chữ và rung.", "The watch has no English voice, so nothing is spoken. Text and haptics still work."),
                           systemImage: "exclamationmark.triangle.fill")
                         .font(.system(size: 12)).foregroundStyle(.orange)
                 }
                 Toggle("Rung", isOn: $settings.hapticsEnabled)
-                Text("Loa đồng hồ và rung cổ tay là kênh chính khi lái xe máy. Hãy tự kiểm tra quy định về thiết bị âm thanh khi lái xe máy trước khi dùng tai nghe.")
+                Text(tr("Loa đồng hồ và rung cổ tay là kênh chính khi lái xe máy. Hãy tự kiểm tra quy định về thiết bị âm thanh khi lái xe máy trước khi dùng tai nghe.", "The watch speaker and wrist taps are the main channels on a motorbike. Check the rules on audio devices before riding with earphones."))
                     .font(.caption2).foregroundStyle(.secondary)
             }
 
-            Section("Nguồn dữ liệu") {
-                Toggle("Dùng Vietmap", isOn: $settings.useVietmap)
+            Section(tr("Nguồn dữ liệu", "Data source")) {
+                Toggle(tr("Dùng Vietmap", "Use Vietmap"), isOn: $settings.useVietmap)
                 if settings.useVietmap {
                     TextField("Vietmap API key", text: $settings.vietmapKey)
-                    Text(settings.vietmapAvailable ? "Đang dùng Vietmap, lỗi sẽ tự chuyển sang Apple Maps."
-                                                   : "Chưa có key, đang dùng Apple Maps.")
+                    Text(settings.vietmapAvailable ? tr("Đang dùng Vietmap, lỗi sẽ tự chuyển sang Apple Maps.", "Using Vietmap; falls back to Apple Maps on errors.")
+                                                   : tr("Chưa có key, đang dùng Apple Maps.", "No key yet, using Apple Maps."))
                         .font(.caption2).foregroundStyle(.secondary)
                 } else {
-                    Text("Đường: Apple Maps. Camera, biển báo: OpenStreetMap.")
+                    Text(tr("Đường: Apple Maps. Camera, biển báo: OpenStreetMap.", "Roads: Apple Maps. Cameras and signs: OpenStreetMap."))
                         .font(.caption2).foregroundStyle(.secondary)
                 }
-                Text("Bản đồ và giao thông tải trực tuyến mỗi lần dùng, không lưu bản đồ cũ trên đồng hồ. Cần có mạng khi dẫn đường.")
+                Text(tr("Bản đồ và giao thông tải trực tuyến mỗi lần dùng, không lưu bản đồ cũ trên đồng hồ. Cần có mạng khi dẫn đường.", "Map and traffic load online each time; no offline map on the watch. Navigation needs a network."))
                     .font(.caption2).foregroundStyle(.secondary)
                 if let t = warnings.osmDataTime {
-                    Text("Dữ liệu biển báo OSM cập nhật lúc \(Fmt.dateTime(t))")
+                    Text(tr("Dữ liệu biển báo OSM cập nhật lúc \(Fmt.dateTime(t))", "OSM sign data updated \(Fmt.dateTime(t))"))
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 if !warnings.dataStatus.isEmpty {
@@ -128,22 +133,22 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Giới thiệu") {
-                NavigationLink("Quyền riêng tư và ghi công") { AboutView() }
+            Section(tr("Giới thiệu", "About")) {
+                NavigationLink(tr("Quyền riêng tư và ghi công", "Privacy and credits")) { AboutView() }
             }
 
-            Section("Dành cho nhà phát triển") {
-                Toggle("Chạy thử (giả lập xe)", isOn: $settings.simulate)
-                Text("Chỉ để xem thử ở nhà hoặc trên Simulator, đừng bật khi đang lái xe thật. Xe ảo chạy dọc tuyến 55 km/h, tự đổi đường tạm tắt và không dùng GPS.")
+            Section(tr("Dành cho nhà phát triển", "Developer")) {
+                Toggle(tr("Chạy thử (giả lập xe)", "Test drive (simulated)"), isOn: $settings.simulate)
+                Text(tr("Chỉ để xem thử ở nhà hoặc trên Simulator, đừng bật khi đang lái xe thật. Xe ảo chạy dọc tuyến 55 km/h, tự đổi đường tạm tắt và không dùng GPS.", "For trying at home or in the Simulator only; never while really riding. A virtual vehicle follows the route at 55 km/h; auto switching is off and GPS is not used."))
                     .font(.caption2).foregroundStyle(.orange)
             }
         }
-        .navigationTitle("Cài đặt")
+        .navigationTitle(tr("Cài đặt", "Settings"))
     }
 
     private var rulesStatus: String {
-        var parts = ["\(rules.rules.count) luật"]
-        if !rules.updated.isEmpty { parts.append("bản ngày \(rules.updated)") }
+        var parts = [tr("\(rules.rules.count) luật", "\(rules.rules.count) rules")]
+        if !rules.updated.isEmpty { parts.append(tr("bản ngày \(rules.updated)", "dated \(rules.updated)")) }
         if !rules.status.isEmpty { parts.append(rules.status) }
         return parts.joined(separator: " · ")
     }
@@ -156,40 +161,40 @@ struct RulesListView: View {
 
     var body: some View {
         List {
-            Section("Theo tuyến đường") {
+            Section(tr("Theo tuyến đường", "By road")) {
                 ForEach(rules.rules) { r in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.roadNames.first ?? r.id).font(.headline)
                         Text("\(r.city) · \(vehicleText(r))").font(.caption2)
                         if let s = r.schedule { Text(s.summary).font(.caption2.bold()) }
-                        if let seg = r.segment { Text("Đoạn: \(seg)").font(.caption2).foregroundStyle(.secondary) }
+                        if let seg = r.segment { Text(tr("Đoạn: \(seg)", "Segment: \(seg)")).font(.caption2).foregroundStyle(.secondary) }
                         if let n = r.note { Text(n).font(.caption2).foregroundStyle(.secondary) }
-                        Text(r.verified ? "Đã xác minh" : "Chưa xác minh, hãy theo biển báo")
+                        Text(r.verified ? tr("Đã xác minh", "Verified") : tr("Chưa xác minh, hãy theo biển báo", "Unverified, follow road signs"))
                             .font(.caption2).foregroundStyle(r.verified ? .green : .orange)
-                        if let t = r.sourceTitle { Text("Nguồn: \(t)").font(.system(size: 10)).foregroundStyle(.secondary) }
+                        if let t = r.sourceTitle { Text(tr("Nguồn: \(t)", "Source: \(t)")).font(.system(size: 10)).foregroundStyle(.secondary) }
                     }
                 }
             }
             if !rules.zones.isEmpty {
-                Section("Theo khu vực (tham khảo)") {
+                Section(tr("Theo khu vực (tham khảo)", "By area (reference)")) {
                     ForEach(rules.zones) { z in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(z.title).font(.headline)
                             Text(z.text).font(.caption2)
-                            Text(z.verified ? "Đã xác minh" : "Chưa xác minh")
+                            Text(z.verified ? tr("Đã xác minh", "Verified") : tr("Chưa xác minh", "Unverified"))
                                 .font(.caption2).foregroundStyle(z.verified ? .green : .orange)
-                            if let t = z.sourceTitle { Text("Nguồn: \(t)").font(.system(size: 10)).foregroundStyle(.secondary) }
+                            if let t = z.sourceTitle { Text(tr("Nguồn: \(t)", "Source: \(t)")).font(.system(size: 10)).foregroundStyle(.secondary) }
                         }
                     }
                 }
             }
         }
-        .navigationTitle("Luật")
+        .navigationTitle(tr("Luật", "Rules"))
     }
 
     private func vehicleText(_ r: RestrictionRule) -> String {
         var s = r.vehicles.compactMap { VehicleType(rawValue: $0)?.title }.joined(separator: ", ")
-        if let m = r.minWeightKg { s += " từ \(Fmt.tons(m))" }
+        if let m = r.minWeightKg { s += tr(" từ \(Fmt.tons(m))", " from \(Fmt.tons(m))") }
         return s
     }
 }

@@ -154,9 +154,9 @@ final class WarningEngine: ObservableObject {
     private func refreshStatus() {
         let status: String
         if failed.missingMeters > 0 {
-            status = "Thiếu cảnh báo \(Fmt.distance(failed.missingMeters))"
+            status = tr("Thiếu cảnh báo \(Fmt.distance(failed.missingMeters))", "Alerts missing for \(Fmt.distance(failed.missingMeters))")
         } else if loadingNow {
-            status = "Đang tải cảnh báo…"
+            status = tr("Đang tải cảnh báo…", "Loading alerts…")
         } else {
             status = ""
         }
@@ -222,7 +222,7 @@ final class WarningEngine: ObservableObject {
             if !speeding { speeding = true }
             // Nói một lần, nhắc lại sau 60 giây nếu vẫn vượt; giữa hai lần chỉ ô tốc độ đổi đỏ.
             // Nếu lời nói đang bận thì chưa tính là đã nhắc, giây sau thử lại.
-            if Date().timeIntervalSince(lastSpeedAlert) > 60, voice.speakAlert("Quá tốc độ. Giới hạn \(lim)", important: true) {
+            if Date().timeIntervalSince(lastSpeedAlert) > 60, voice.speakAlert(tr("Quá tốc độ. Giới hạn \(lim)", "Speeding. Limit \(lim)"), important: true) {
                 lastSpeedAlert = Date()
                 voice.haptic(.alarm)
             }
@@ -280,7 +280,7 @@ final class WarningEngine: ObservableObject {
         }
         // Câu ngắn: "Camera tốc độ, 450 mét, giới hạn 60".
         var text = "\(h.kind.title), \(Fmt.spokenDistance(distance))"
-        if let lim = h.limit, h.kind == .speedCamera { text += ", giới hạn \(lim)" }
+        if let lim = h.limit, h.kind == .speedCamera { text += tr(", giới hạn \(lim)", ", limit \(lim)") }
         guard voice.speakAlert(text, important: true) else { return false }
         voice.haptic(.warning)
         return true
@@ -324,21 +324,21 @@ final class WarningEngine: ObservableObject {
         let vehicleTitle = settings.vehicle.title.lowercased()
         let title: String
         switch r.kind {
-        case .vehicleBan: title = "Cấm \(vehicleTitle)"
-        case .oneWay: title = "Cấm đi ngược chiều"
-        case .noParking: title = "Cấm đỗ xe"
+        case .vehicleBan: title = tr("Cấm \(vehicleTitle)", "No \(vehicleTitle)s")
+        case .oneWay: title = tr("Cấm đi ngược chiều", "No entry")
+        case .noParking: title = tr("Cấm đỗ xe", "No parking")
         }
         // Ghi "đến HH:mm" của khung đang cấm (không liệt kê cả ba khung giờ); chưa xác minh thì có dấu "?" và viền nét đứt.
-        let detail = r.schedule.activeEnd(at: when).map { "đến \($0)" } ?? r.schedule.summary
+        let detail = r.schedule.activeEnd(at: when).map { tr("đến \($0)", "until \($0)") } ?? r.schedule.summary
 
         let severity: WarningSeverity = r.kind == .noParking ? .info : (r.verified ? .danger : .warning)
 
         if r.kind != .noParking, !alertedRestrictions.contains(r.id), d <= restrictionLookahead {
             if r.verified || settings.speakUnverified {
-                let who = r.kind == .oneWay ? "đường một chiều theo giờ" : "cấm \(vehicleTitle) theo giờ"
-                let until = r.schedule.activeEnd(at: when).map { "đến \($0)" } ?? r.schedule.summary
+                let who = r.kind == .oneWay ? tr("đường một chiều theo giờ", "timed one-way street") : tr("cấm \(vehicleTitle) theo giờ", "\(vehicleTitle)s banned at this time")
+                let until = r.schedule.activeEnd(at: when).map { tr("đến \($0)", "until \($0)") } ?? r.schedule.summary
                 // Lời nói đang bận thì thử lại giây sau, trừ khi đã sát đoạn cấm.
-                if voice.speakAlert("Phía trước \(Fmt.spokenDistance(d)), \(who), \(until)", important: r.verified) {
+                if voice.speakAlert(tr("Phía trước \(Fmt.spokenDistance(d)), \(who), \(until)", "In \(Fmt.spokenDistance(d)), \(who), \(until)"), important: r.verified) {
                     alertedRestrictions.insert(r.id)
                     voice.haptic(.warning)
                 } else if d <= 30 {

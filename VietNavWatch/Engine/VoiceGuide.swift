@@ -4,7 +4,7 @@ import WatchKit
 
 enum HapticPattern { case right, left, warning, alarm, arrive, tick }
 
-/// Giọng nói tiếng Việt và rung cho hướng dẫn, cảnh báo.
+/// Giọng nói (tiếng Việt hoặc tiếng Anh) và rung cho hướng dẫn, cảnh báo.
 ///
 /// Quy tắc chống báo dồn:
 /// - Lời rẽ (`speak(..., interrupt: true)`) luôn được ưu tiên và cắt lời đang đọc.
@@ -27,9 +27,9 @@ final class VoiceGuide {
         self.settings = settings
     }
 
-    /// Có giọng tiếng Việt cài trên đồng hồ không. Nếu không, hệ thống sẽ đọc bằng giọng ngôn ngữ khác nghe rất sai.
-    static var hasVietnameseVoice: Bool {
-        AVSpeechSynthesisVoice(language: "vi-VN") != nil
+    /// Có giọng của ngôn ngữ đang dùng trên đồng hồ không. Nếu không, hệ thống sẽ đọc bằng giọng ngôn ngữ khác nghe rất sai.
+    static var hasVoice: Bool {
+        AVSpeechSynthesisVoice(language: Lang.current.speechCode) != nil
     }
 
     private func prepareAudio() {
@@ -60,7 +60,7 @@ final class VoiceGuide {
     }
 
     func speak(_ text: String, interrupt: Bool = false) {
-        guard settings.voiceEnabled, !text.isEmpty, Self.hasVietnameseVoice else { return }
+        guard settings.voiceEnabled, !text.isEmpty, Self.hasVoice else { return }
         prepareAudio()
         if interrupt, synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
         enqueue(text)
@@ -71,8 +71,8 @@ final class VoiceGuide {
     /// trả về true nếu đã đọc, hoặc không cần đọc (tắt tiếng).
     @discardableResult
     func speakAlert(_ text: String, important: Bool) -> Bool {
-        // Không có giọng tiếng Việt thì không đọc (giọng nước ngoài đọc tiếng Việt nghe sai); rung và chữ vẫn chạy.
-        guard settings.voiceEnabled, !text.isEmpty, Self.hasVietnameseVoice else { return true }
+        // Không có giọng đúng ngôn ngữ thì không đọc (giọng khác đọc nghe sai); rung và chữ vẫn chạy.
+        guard settings.voiceEnabled, !text.isEmpty, Self.hasVoice else { return true }
         if synth.isSpeaking { return false }                       // đang đọc: không xếp hàng
         if !important, Date() < quietUntil { return false }
         prepareAudio()
@@ -82,7 +82,7 @@ final class VoiceGuide {
 
     private func enqueue(_ text: String) {
         let u = AVSpeechUtterance(string: text)
-        u.voice = AVSpeechSynthesisVoice(language: "vi-VN")
+        u.voice = AVSpeechSynthesisVoice(language: Lang.current.speechCode)
         u.rate = AVSpeechUtteranceDefaultSpeechRate
         synth.speak(u)
     }

@@ -32,6 +32,8 @@ struct SearchView: View {
     @EnvironmentObject var location: LocationService
     @EnvironmentObject var saved: SavedPlaces
     @EnvironmentObject var inbox: PhoneInbox
+    @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var nav: NavigationEngine
     @Environment(\.palette) private var palette
     @State private var query = ""
     @State private var results: [Place] = []
@@ -53,25 +55,36 @@ struct SearchView: View {
         List {
             if locationDenied {
                 VStack(alignment: .leading, spacing: 2) {
-                    Label("Chưa cấp quyền vị trí", systemImage: "location.slash.fill")
+                    Label(tr("Chưa cấp quyền vị trí", "Location not allowed"), systemImage: "location.slash.fill")
                         .font(.system(size: 14, weight: .bold))
-                    Text("Bật trong Cài đặt đồng hồ > Quyền riêng tư > Dịch vụ định vị. Bạn vẫn tìm được điểm đến và xem lộ trình từ một nơi bạn chọn.")
+                    Text(tr("Bật trong Cài đặt đồng hồ > Quyền riêng tư > Dịch vụ định vị. Bạn vẫn tìm được điểm đến và xem lộ trình từ một nơi bạn chọn.", "Turn it on in the watch Settings > Privacy > Location Services. You can still search and preview a route from a place you choose."))
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                 }
             }
 
             if let p = inbox.destination {
-                Section("Từ iPhone") {
+                Section(tr("Từ iPhone", "From iPhone")) {
                     NavigationLink(value: p) {
                         Label { PlaceRow(place: p) } icon: { Image(systemName: "iphone").foregroundStyle(palette.route) }
                     }
                 }
             }
 
+            if settings.multiStop && !nav.queue.stops.isEmpty {
+                Section(tr("Đi sau", "Later stops")) {
+                    ForEach(nav.queue.stops) { p in
+                        NavigationLink(value: p) { PlaceRow(place: p) }
+                    }
+                    .onDelete { offsets in
+                        offsets.map { nav.queue.stops[$0] }.forEach { nav.queue.remove($0) }
+                    }
+                }
+            }
+
             if results.isEmpty && !loading {
-                Section("Đã lưu") {
-                    savedRow(title: "Nhà", symbol: "house.fill", place: saved.home)
-                    savedRow(title: "Cơ quan", symbol: "building.2.fill", place: saved.work)
+                Section(tr("Đã lưu", "Saved")) {
+                    savedRow(title: tr("Nhà", "Home"), symbol: "house.fill", place: saved.home)
+                    savedRow(title: tr("Cơ quan", "Work"), symbol: "building.2.fill", place: saved.work)
                     ForEach(saved.favorites) { p in
                         NavigationLink(value: p) {
                             Label { PlaceRow(place: p) } icon: { Image(systemName: "star.fill").foregroundStyle(.yellow) }
@@ -79,7 +92,7 @@ struct SearchView: View {
                     }
                 }
                 if !recents.isEmpty {
-                    Section("Gần đây") {
+                    Section(tr("Gần đây", "Recent")) {
                         ForEach(recents) { p in
                             NavigationLink(value: p) { PlaceRow(place: p) }
                         }
@@ -88,12 +101,12 @@ struct SearchView: View {
             }
 
             if isMoving {
-                Label("Đang di chuyển: chỉ chọn nơi đã lưu. Hãy dừng xe an toàn để tìm địa điểm mới.",
+                Label(tr("Đang di chuyển: chỉ chọn nơi đã lưu. Hãy dừng xe an toàn để tìm địa điểm mới.", "Moving: saved places only. Stop safely to search for a new place."),
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(.orange)
             } else {
                 // Trên đồng hồ ô này mở bảng đọc giọng nói / viết tay.
-                TextField("Nói hoặc gõ điểm đến", text: $query)
+                TextField(tr("Nói hoặc gõ điểm đến", "Say or type a destination"), text: $query)
                     .submitLabel(.search)
                     .frame(minHeight: 44)
                     .onSubmit { Task { await runSearch() } }
@@ -102,7 +115,7 @@ struct SearchView: View {
             if loading { ProgressView() }
 
             if searched && results.isEmpty && !loading {
-                Text("Không tìm thấy").foregroundStyle(.secondary)
+                Text(tr("Không tìm thấy", "Nothing found")).foregroundStyle(.secondary)
             }
 
             ForEach(results) { p in
@@ -137,7 +150,7 @@ struct SearchView: View {
             Label {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.headline)
-                    Text("Chưa đặt").font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text(tr("Chưa đặt", "Not set")).font(.system(size: 12)).foregroundStyle(.secondary)
                 }
             } icon: { Image(systemName: symbol).foregroundStyle(.secondary) }
         }
@@ -213,15 +226,15 @@ struct RoutePreviewView: View {
                     let route = routes[selected]
                     if routes.count > 1 { routePicker }
                     Text(Fmt.distance(route.distance)).font(.title3.bold())
-                    Text("\(Fmt.duration(route.duration)) · đến lúc \(Fmt.clock(afterSeconds: route.duration))")
+                    Text(tr("\(Fmt.duration(route.duration)) · đến lúc \(Fmt.clock(afterSeconds: route.duration))", "\(Fmt.duration(route.duration)) · arrive \(Fmt.clock(afterSeconds: route.duration))"))
                         .font(.system(size: 13)).foregroundStyle(.secondary)
-                    Text("Nguồn: \(route.providerName) · tính lúc \(Fmt.clock(route.computedAt))")
+                    Text(tr("Nguồn: \(route.providerName) · tính lúc \(Fmt.clock(route.computedAt))", "Source: \(route.providerName) · at \(Fmt.clock(route.computedAt))"))
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                     coverageNotes
                 } else if let errorText {
                     Text(errorText).font(.system(size: 13)).foregroundStyle(.orange).multilineTextAlignment(.center)
                     originChoices
-                    Button("Thử lại") {
+                    Button(tr("Thử lại", "Retry")) {
                         Task {
                             location.requestOnce()
                             try? await Task.sleep(for: .seconds(2))
@@ -230,13 +243,15 @@ struct RoutePreviewView: View {
                     }
                 }
 
-                NavigationLink("Tùy chọn tuyến") { RouteOptionsView() }
+                NavigationLink(tr("Tùy chọn tuyến", "Route options")) { RouteOptionsView() }
                     .font(.system(size: 13))
+
+                if settings.multiStop { queueButton }
 
                 saveMenu
             }
         }
-        .navigationTitle("Lộ trình")
+        .navigationTitle(tr("Lộ trình", "Route"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // Nút Bắt đầu luôn nằm dưới cùng, không phải cuộn mới thấy.
@@ -246,7 +261,7 @@ struct RoutePreviewView: View {
                     Recents.add(place)
                     nav.start(route: routes[selected], destination: place)
                 } label: {
-                    Label("Bắt đầu", systemImage: "location.fill")
+                    Label(tr("Bắt đầu", "Start"), systemImage: "location.fill")
                 }
                 .tint(palette.go)
                 .disabled(!canStart)
@@ -263,7 +278,7 @@ struct RoutePreviewView: View {
     private var coverageNotes: some View {
         VStack(alignment: .leading, spacing: 3) {
             if settings.vehicle != .car && !settings.vietmapAvailable {
-                Label("Tuyến tính cho ô tô: Apple Maps chưa có chế độ \(settings.vehicle.title.lowercased()). Hãy theo biển báo thực tế.",
+                Label(tr("Tuyến tính cho ô tô: Apple Maps chưa có chế độ \(settings.vehicle.title.lowercased()). Hãy theo biển báo thực tế.", "Route is calculated for cars: Apple Maps has no \(settings.vehicle.title.lowercased()) mode. Follow road signs."),
                       systemImage: "info.circle")
                     .font(.system(size: 12)).foregroundStyle(.orange)
             }
@@ -272,8 +287,8 @@ struct RoutePreviewView: View {
                     $0.appliesTo(settings.vehicle, weightKg: settings.truckWeightKg, on: Date())
                 }.count
                 Label(n == 0
-                      ? "Chưa có luật giờ cấm nào cho \(settings.vehicle.title.lowercased()) trong dữ liệu. Không có cảnh báo không có nghĩa là không cấm."
-                      : "Có \(n) luật giờ cấm trong dữ liệu (chưa phủ hết các tuyến). Không có cảnh báo không có nghĩa là không cấm.",
+                      ? tr("Chưa có luật giờ cấm nào cho \(settings.vehicle.title.lowercased()) trong dữ liệu. Không có cảnh báo không có nghĩa là không cấm.", "No time-ban rules for \(settings.vehicle.title.lowercased()) in the data. No alert does not mean no ban.")
+                      : tr("Có \(n) luật giờ cấm trong dữ liệu (chưa phủ hết các tuyến). Không có cảnh báo không có nghĩa là không cấm.", "Time-ban rules in data: \(n) (not all roads). No alert does not mean no ban."),
                       systemImage: "clock.badge.exclamationmark")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
@@ -284,7 +299,7 @@ struct RoutePreviewView: View {
     @ViewBuilder private var originChoices: some View {
         let options = ([saved.home, saved.work].compactMap { $0 } + Recents.load()).prefix(4)
         if location.location == nil && !options.isEmpty {
-            Text("Đi từ:").font(.system(size: 13, weight: .semibold))
+            Text(tr("Đi từ:", "Start from:")).font(.system(size: 13, weight: .semibold))
             ForEach(Array(options), id: \.id) { o in
                 Button(o.name) { manualOrigin = o }
                     .font(.system(size: 13))
@@ -314,18 +329,35 @@ struct RoutePreviewView: View {
     private func diffText(_ i: Int, _ r: NavRoute) -> String {
         guard let fastest = routes.map(\.duration).min() else { return "" }
         let extra = Int(((r.duration - fastest) / 60).rounded())
-        return extra <= 0 ? "Nhanh nhất" : "+\(extra) phút"
+        return extra <= 0 ? tr("Nhanh nhất", "Fastest") : tr("+\(extra) phút", "+\(extra) min")
+    }
+
+    /// Xếp địa điểm này vào hàng "đi sau". Chọn điểm đến đầu tiên rồi bấm Bắt đầu như thường.
+    @ViewBuilder private var queueButton: some View {
+        let queued = nav.queue.contains(place)
+        Button {
+            if queued { nav.queue.remove(place) } else { _ = nav.queue.add(place) }
+        } label: {
+            Label(queued ? tr("Bỏ khỏi đi sau", "Remove from later") : tr("Đi sau", "Go later"),
+                  systemImage: queued ? "minus.circle" : "plus.circle")
+                .font(.system(size: 13))
+        }
+        .disabled(!queued && nav.queue.isFull)
+        if queued {
+            Text(tr("Chọn điểm đến trước rồi bấm Bắt đầu.", "Now pick the first destination and tap Start."))
+                .font(.system(size: 12)).foregroundStyle(.secondary)
+        }
     }
 
     // watchOS không có `Menu`, dùng hộp chọn.
     private var saveMenu: some View {
         Button { showingSaveOptions = true } label: {
-            Label("Lưu địa điểm", systemImage: "bookmark").font(.system(size: 13))
+            Label(tr("Lưu địa điểm", "Save place"), systemImage: "bookmark").font(.system(size: 13))
         }
-        .confirmationDialog("Lưu địa điểm", isPresented: $showingSaveOptions) {
-            Button("Đặt làm Nhà") { saved.setHome(place) }
-            Button("Đặt làm Cơ quan") { saved.setWork(place) }
-            Button(saved.isFavorite(place) ? "Bỏ yêu thích" : "Thêm yêu thích") { saved.toggleFavorite(place) }
+        .confirmationDialog(tr("Lưu địa điểm", "Save place"), isPresented: $showingSaveOptions) {
+            Button(tr("Đặt làm Nhà", "Set as Home")) { saved.setHome(place) }
+            Button(tr("Đặt làm Cơ quan", "Set as Work")) { saved.setWork(place) }
+            Button(saved.isFavorite(place) ? tr("Bỏ yêu thích", "Remove favorite") : tr("Thêm yêu thích", "Add favorite")) { saved.toggleFavorite(place) }
         }
     }
 
@@ -339,9 +371,9 @@ struct RoutePreviewView: View {
         guard let origin = location.location?.coordinate ?? manualOrigin?.coordinate
                 ?? (settings.simulate ? fallback : nil) else {
             if location.authorization == .denied || location.authorization == .restricted {
-                errorText = "Chưa được cấp quyền vị trí. Bật trong Cài đặt, hoặc chọn điểm xuất phát bên dưới."
+                errorText = tr("Chưa được cấp quyền vị trí. Bật trong Cài đặt, hoặc chọn điểm xuất phát bên dưới.", "Location is not allowed. Turn it on in Settings, or choose a starting point below.")
             } else {
-                errorText = "Chưa có vị trí GPS. Chờ vài giây, ra chỗ thoáng rồi thử lại, hoặc chọn điểm xuất phát bên dưới."
+                errorText = tr("Chưa có vị trí GPS. Chờ vài giây, ra chỗ thoáng rồi thử lại, hoặc chọn điểm xuất phát bên dưới.", "No GPS fix yet. Wait a few seconds in the open and retry, or choose a starting point below.")
             }
             loading = false
             return
@@ -363,9 +395,9 @@ struct RouteOptionsView: View {
 
     var body: some View {
         List {
-            Toggle("Tránh thu phí", isOn: $settings.avoidTolls)
-            Toggle("Tránh cao tốc", isOn: $settings.avoidHighways)
+            Toggle(tr("Tránh thu phí", "Avoid tolls"), isOn: $settings.avoidTolls)
+            Toggle(tr("Tránh cao tốc", "Avoid highways"), isOn: $settings.avoidHighways)
         }
-        .navigationTitle("Tùy chọn")
+        .navigationTitle(tr("Tùy chọn", "Options"))
     }
 }

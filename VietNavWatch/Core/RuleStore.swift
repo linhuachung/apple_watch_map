@@ -138,10 +138,10 @@ final class RuleStore: ObservableObject {
     func refresh(urlString: String, force: Bool = false) async {
         if !force, let t = lastFetched, Date().timeIntervalSince(t) < 3600 { return }
         guard let url = URL(string: urlString), url.scheme?.lowercased() == "https" else {
-            status = "Địa chỉ file luật không hợp lệ"
+            status = tr("Địa chỉ file luật không hợp lệ", "Invalid rules file address")
             return
         }
-        status = "Đang cập nhật luật…"
+        status = tr("Đang cập nhật luật…", "Updating rules…")
         do {
             var req = URLRequest(url: url)
             req.cachePolicy = .reloadIgnoringLocalCacheData
@@ -155,9 +155,9 @@ final class RuleStore: ObservableObject {
             apply(f)
             try? data.write(to: cacheURL, options: .atomic)
             lastFetched = Date()
-            status = "Đã cập nhật \(Fmt.clock(Date()))"
+            status = tr("Đã cập nhật \(Fmt.clock(Date()))", "Updated \(Fmt.clock(Date()))")
         } catch {
-            status = "Chưa cập nhật được, đang dùng bản đã lưu"
+            status = tr("Chưa cập nhật được, đang dùng bản đã lưu", "Update failed, using saved rules")
         }
     }
 }

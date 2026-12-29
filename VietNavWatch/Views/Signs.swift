@@ -145,11 +145,11 @@ struct RestrictionSign: View {
     private var accessibilityText: String {
         let base: String
         switch kind {
-        case .vehicleBan: base = "Cấm \(vehicle.title.lowercased()) theo giờ"
-        case .noParking: base = "Cấm đỗ xe"
-        case .oneWay: base = "Cấm đi ngược chiều"
+        case .vehicleBan: base = tr("Cấm \(vehicle.title.lowercased()) theo giờ", "Timed \(vehicle.title.lowercased()) ban")
+        case .noParking: base = tr("Cấm đỗ xe", "No parking")
+        case .oneWay: base = tr("Cấm đi ngược chiều", "No entry")
         }
-        return unverified ? base + ", chưa xác minh" : base
+        return unverified ? base + tr(", chưa xác minh", ", unverified") : base
     }
 
     @ViewBuilder private var sign: some View {

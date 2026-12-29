@@ -17,12 +17,15 @@ final class AppSettings: ObservableObject {
     @Published var avoidHighways: Bool { didSet { d.set(avoidHighways, forKey: "avoidHighways") } }
     @Published var autoReroute: Bool { didSet { d.set(autoReroute, forKey: "autoReroute") } }
     @Published var showTraffic: Bool { didSet { d.set(showTraffic, forKey: "showTraffic") } }
+    /// Cho thêm điểm đi sau, đến nơi thì hỏi đi tiếp.
+    @Published var multiStop: Bool { didSet { d.set(multiStop, forKey: "multiStop") } }
 
     // Nguồn dữ liệu
     @Published var useVietmap: Bool { didSet { d.set(useVietmap, forKey: "useVietmap") } }
     @Published var vietmapKey: String { didSet { d.set(vietmapKey, forKey: "vietmapKey") } }
 
     // Giao diện, âm thanh
+    @Published var lang: Lang { didSet { d.set(lang.rawValue, forKey: "lang"); Lang.current = lang } }
     @Published var themeMode: ThemeMode { didSet { d.set(themeMode.rawValue, forKey: "themeMode") } }
     @Published var voiceEnabled: Bool { didSet { d.set(voiceEnabled, forKey: "voiceEnabled") } }
     @Published var hapticsEnabled: Bool { didSet { d.set(hapticsEnabled, forKey: "hapticsEnabled") } }
@@ -52,8 +55,12 @@ final class AppSettings: ObservableObject {
         avoidHighways = d.bool(forKey: "avoidHighways")
         autoReroute = d.object(forKey: "autoReroute") as? Bool ?? true
         showTraffic = d.object(forKey: "showTraffic") as? Bool ?? true
+        multiStop = d.object(forKey: "multiStop") as? Bool ?? true
         useVietmap = d.bool(forKey: "useVietmap")
         vietmapKey = d.string(forKey: "vietmapKey") ?? ""
+        let savedLang = Lang(rawValue: d.string(forKey: "lang") ?? "") ?? .vi
+        lang = savedLang
+        Lang.current = savedLang
         themeMode = ThemeMode(rawValue: d.string(forKey: "themeMode") ?? "") ?? .auto
         voiceEnabled = d.object(forKey: "voiceEnabled") as? Bool ?? true
         hapticsEnabled = d.object(forKey: "hapticsEnabled") as? Bool ?? true
