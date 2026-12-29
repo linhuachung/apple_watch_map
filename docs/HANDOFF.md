@@ -230,3 +230,17 @@ Run #6 (`e4112a0`, `macos-26-intel`): máy được cấp ngay, `swift test` xan
 **Run #7 (`5159897`): CI xanh, `BUILD SUCCEEDED` cho watchOS Simulator (không ký).** Chưa chạy app trên Simulator hay đồng hồ thật. Việc tiếp theo thay cho đoạn ở trên: chạy tay workflow để tạo `.ipa` và thử cài theo `docs/INSTALL_REAL_WATCH.md`. GitHub sẽ bỏ máy macOS Intel trong năm 2027, khi đó phải đổi `runs-on`.
 
 Lưu ý quy trình: `device_commit_files` không được ghi `.github/workflows/build.yml` (file được bảo vệ), nên người dùng tự chép file này.
+
+### Đợt cải thiện sau khảo sát app đối thủ (29/12/2026)
+
+Cả ba đợt đã vào `main` và CI xanh. **Chưa đợt nào được chạy trên Simulator hay đồng hồ thật.**
+
+- Đợt 1 (`55f30ee`, run #8): mũi tên rẽ luôn hiện khi có cảnh báo, chế độ "Chỉ mũi tên", tải lại cảnh báo bị lỗi, giữ cảnh báo đã tải khi đổi đường, câu miễn trừ theo yêu cầu của Apple, CI đỏ khi `swift test` hỏng.
+- Đợt 2 (`2d1cdf3`, run #9): app iPhone tìm địa điểm và đọc link Google/Apple Maps rồi gửi sang đồng hồ (`Core/PhoneLink.swift`); job `ipa` chạy ở mọi lần push và biên dịch app iPhone lần đầu.
+- Đợt 3 (`3efe322`, run #10): tiếng Anh cho app đồng hồ (chữ và giọng đọc), nhiều điểm dừng (tối đa 5, chỉ giữ trong bộ nhớ), đều có công tắc trong Cài đặt.
+
+Chuỗi hiển thị mới trong app đồng hồ phải viết bằng `tr("tiếng Việt", "English")` (định nghĩa ở `Core/Models.swift`). App iPhone và nội dung `data/restrictions.json` vẫn chỉ có tiếng Việt.
+
+Chưa làm vì thiếu thứ bên ngoài: dữ liệu camera và tốc độ tốt hơn (cần nguồn có giấy phép), cảnh báo cộng đồng (cần máy chủ, kiểm duyệt, tuân thủ quy định dữ liệu cá nhân).
+
+Cần thử trên đồng hồ thật: rung khi hạ cổ tay, giọng vi-VN và en-US, gửi điểm từ iPhone, nút "Đi tiếp" sau khi đến nơi, chữ tiếng Anh có bị cắt trên màn nhỏ không.
