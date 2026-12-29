@@ -7,7 +7,7 @@ on:
 jobs:
   # Một job duy nhất (test rồi build) vì GitHub hay không cấp máy macOS cho job thứ hai chạy song song.
   ci:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
 
@@ -57,7 +57,7 @@ jobs:
   # Chỉ chạy khi bấm "Run workflow" bằng tay, để không tốn thêm phút macOS ở mỗi lần push.
   ipa:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-26
+    runs-on: macos-26-intel
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
