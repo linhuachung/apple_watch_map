@@ -6,27 +6,43 @@ on:
 
 jobs:
   # Một job duy nhất (test rồi build) vì GitHub hay không cấp máy macOS cho job thứ hai chạy song song.
+  # Dùng máy Intel: hàng đợi macos-26 (arm64) nhiều lần không cấp máy.
   ci:
-    runs-on: macos-26
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
       - name: Swift version
+        timeout-minutes: 3
         run: swift --version
 
       - name: swift test (logic thuần)
+        timeout-minutes: 10
         continue-on-error: true
         run: |
           set -o pipefail
           swift test 2>&1 | tee test.log
 
-      - name: Xcode version
-        run: xcodebuild -version
+      - name: Chẩn đoán máy
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          echo "=== Xcode ==="; xcodebuild -version
+          echo "=== SDK ==="; xcodebuild -showsdks
+          echo "=== Simulator runtimes ==="; xcrun simctl list runtimes
+          echo "=== Dung lượng ==="; df -h /
 
+      # Bước này từng treo gần 45 phút (run #4) nên phải có giới hạn riêng.
       - name: Liệt kê scheme
+        timeout-minutes: 5
+        continue-on-error: true
         run: xcodebuild -list -project VietNavWatch.xcodeproj
 
-      - name: Build for watchOS Simulator (không cần ký)
+      - name: Build (project trong repo)
+        id: build
+        timeout-minutes: 15
+        continue-on-error: true
         run: |
           set -o pipefail
           xcodebuild build \
@@ -36,13 +52,43 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee build.log
 
-      - name: Tóm tắt lỗi biên dịch
+      # Chỉ chạy khi bước trên hỏng hoặc treo, để biết lỗi do file project sinh tay hay do máy.
+      - name: Build dự phòng (project sinh từ project.yml)
+        id: build_xcodegen
+        if: steps.build.outcome == 'failure'
+        timeout-minutes: 20
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          brew install xcodegen
+          xcodegen generate --spec project.yml
+          xcodebuild build \
+            -project VietNavWatch.xcodeproj \
+            -scheme VietNavWatch \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build-xcodegen.log
+
+      - name: Tóm tắt
         if: always()
         run: |
-          echo "=== Lỗi (error:) ==="
-          grep -E "error:" build.log || echo "(không có)"
-          echo "=== Cảnh báo (warning:), 30 dòng đầu ==="
-          grep -E "warning:" build.log | head -30 || true
+          for F in build.log build-xcodegen.log; do
+            [ -f "$F" ] || continue
+            echo "=============== $F ==============="
+            grep -E "BUILD (SUCCEEDED|FAILED)" "$F" || echo "(không có dòng kết quả: bị treo hoặc hết giờ)"
+            echo "--- Lỗi (error:) ---"
+            grep -E "error:" "$F" || echo "(không có)"
+            echo "--- Cảnh báo (warning:), 30 dòng đầu ---"
+            grep -E "warning:" "$F" | head -30 || true
+            echo "--- 30 dòng cuối ---"
+            tail -30 "$F"
+            # Đưa lỗi lên annotation để đọc được ngay ở trang run, không cần tải log.
+            RESULT=$(grep -oE "BUILD (SUCCEEDED|FAILED)" "$F" | tail -1)
+            echo "::notice title=$F::${RESULT:-không có dòng kết quả, bị treo hoặc hết giờ}"
+            grep -E "error:" "$F" | sort -u | head -9 | while IFS= read -r L; do
+              echo "::error title=$F::$L"
+            done
+          done
 
       - name: Lưu log
         if: always()
@@ -52,23 +98,36 @@ jobs:
           path: |
             test.log
             build.log
+            build-xcodegen.log
+
+      # Các bước build dùng continue-on-error, nên phải tự đánh đỏ run khi project trong repo không build được.
+      - name: Kết luận
+        if: always()
+        run: |
+          echo "project trong repo: ${{ steps.build.outcome }}"
+          echo "project sinh từ project.yml: ${{ steps.build_xcodegen.outcome }}"
+          test "${{ steps.build.outcome }}" = "success"
 
   # Tạo file .ipa CHƯA KÝ (app iPhone vỏ + app đồng hồ) để cài thử bằng Sideloadly/AltStore với Apple ID miễn phí.
   # Chỉ chạy khi bấm "Run workflow" bằng tay, để không tốn thêm phút macOS ở mỗi lần push.
   ipa:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-26
+    runs-on: macos-26-intel
+    timeout-minutes: 45
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
       - name: Cài XcodeGen
+        timeout-minutes: 10
         run: brew install xcodegen
 
       - name: Sinh VietNavPhone.xcodeproj
+        timeout-minutes: 5
         run: xcodegen generate --spec project.ios.yml
 
       - name: Archive (không ký)
+        timeout-minutes: 25
         run: |
           set -o pipefail
           xcodebuild archive \

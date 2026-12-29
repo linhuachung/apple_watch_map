@@ -219,8 +219,10 @@ Kết quả thật trên GitHub Actions (đây là bằng chứng biên dịch �
 
 Kiểm tra tĩnh `project.pbxproj` (sinh tay): ngoặc cân bằng, 71 đối tượng, mọi UUID được tham chiếu đều có định nghĩa. Không thấy lỗi cấu trúc, nên nghi máy chạy (thiếu SDK watchOS hoặc dịch vụ simulator đứng) chưa loại trừ được file project.
 
-Workflow bản mới (chưa push khi viết dòng này): giới hạn thời gian từng bước, bước "Chẩn đoán máy" (SDK, runtime simulator, dung lượng), build bằng project sinh tay rồi build bằng project sinh từ `project.yml` (XcodeGen) để so sánh, in `BUILD SUCCEEDED/FAILED`, lưu log `test.log`, `build.log`, `build-xcodegen.log`.
+Run #5 (commit `c1a2cad`) vẫn dùng bản workflow cũ: file trong `Downloads` là bản cũ nên commit đó chỉ đổi máy từ Intel về `macos-26`, và lúc kiểm tra run vẫn chưa được cấp máy. Bản mới vào repo ở commit kế tiếp, chạy trên `macos-26-intel`.
 
-Việc tiếp theo: push workflow mới, đọc bước "Chẩn đoán máy" và hai bước build trong run #5. Nếu cả hai build đều treo, thử `xcodebuild -downloadPlatform watchOS` hoặc đổi sang `macos-26` vào giờ ít người dùng. Chưa sửa code app khi chưa có log biên dịch. Không bắt đầu Đợt 2 trước khi CI xanh.
+Workflow bản mới: giới hạn thời gian từng bước, bước "Chẩn đoán máy" (SDK, runtime simulator, dung lượng), build bằng project sinh tay rồi build bằng project sinh từ `project.yml` (XcodeGen) để so sánh, in `BUILD SUCCEEDED/FAILED`, lưu log `test.log`, `build.log`, `build-xcodegen.log`.
+
+Việc tiếp theo: đọc bước "Chẩn đoán máy" và các bước build trong run chạy bản workflow mới (kết quả và lỗi biên dịch hiện thành annotation ở trang run). Nếu cả hai build đều treo, thử `xcodebuild -downloadPlatform watchOS` hoặc đổi sang `macos-26` vào giờ ít người dùng. Chưa sửa code app khi chưa có log biên dịch. Không bắt đầu Đợt 2 trước khi CI xanh.
 
 Lưu ý quy trình: `device_commit_files` không được ghi `.github/workflows/build.yml` (file được bảo vệ), nên người dùng tự chép file này.
