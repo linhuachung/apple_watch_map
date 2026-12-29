@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C7A9E0F15B2D4C83A1F6D402 /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B0F1A26C3E4D94B2A7E513 /* AppServices.swift */; };
 		B2E4D1C38A6F4D62B9E71F32 /* PhoneLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F3C0D29B7E4C51A8D60E21 /* PhoneLink.swift */; };
 		3DD8209351345D51F60F5FEF /* VietNavApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63880FA07B323E106EBFC618 /* VietNavApp.swift */; };
 		B51FAF75D284AD9C0F032ED4 /* Geo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 869475329CF0E52E1D09A6F8 /* Geo.swift */; };
@@ -35,6 +36,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		D8B0F1A26C3E4D94B2A7E513 /* AppServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServices.swift; sourceTree = "<group>"; };
 		A1F3C0D29B7E4C51A8D60E21 /* PhoneLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLink.swift; sourceTree = "<group>"; };
 		63880FA07B323E106EBFC618 /* VietNavApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VietNavApp.swift; sourceTree = "<group>"; };
 		869475329CF0E52E1D09A6F8 /* Geo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Geo.swift; sourceTree = "<group>"; };
@@ -119,6 +121,7 @@
 				DCAC106C86F867CE418F9F8C /* LocationService.swift */,
 				1E373E0209C88BE5F3A9710F /* NavigationEngine.swift */,
 				7C365BB10CA8A727DB053129 /* RouteComparer.swift */,
+				D8B0F1A26C3E4D94B2A7E513 /* AppServices.swift */,
 				F2515D586815915126074DCA /* VoiceGuide.swift */,
 				2CC5EED687A9150D12472A62 /* WarningEngine.swift */,
 			);
@@ -257,6 +260,7 @@
 				9804E603CD30CF2BF7D98A39 /* LocationService.swift in Sources */,
 				70C76A8FEA0FCAF86A1A7220 /* NavigationEngine.swift in Sources */,
 				2C3898A02585FD6B3A8182BA /* RouteComparer.swift in Sources */,
+				C7A9E0F15B2D4C83A1F6D402 /* AppServices.swift in Sources */,
 				540456B62AF1E03A12EECE57 /* VoiceGuide.swift in Sources */,
 				46CA1DC3E107700A2E149695 /* WarningEngine.swift in Sources */,
 				5339A43035DDC895C9677DD4 /* OverpassClient.swift in Sources */,

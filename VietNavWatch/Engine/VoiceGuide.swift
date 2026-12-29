@@ -1,6 +1,10 @@
 import Foundation
 import AVFoundation
+#if os(watchOS)
 import WatchKit
+#else
+import UIKit
+#endif
 
 enum HapticPattern { case right, left, warning, alarm, arrive, tick }
 
@@ -23,8 +27,21 @@ final class VoiceGuide {
     /// Cảnh báo quan trọng (biển dừng, đường sắt, camera, cấm đã xác minh) vẫn đọc trong khoảng im lặng sau lời rẽ.
     private let quietWindow: TimeInterval = 6
 
+#if os(iOS)
+    private let speechObserver = SpeechEndObserver()
+#endif
+
     init(settings: AppSettings) {
         self.settings = settings
+#if os(iOS)
+        // iPhone: đọc xong thì trả phiên âm thanh ngay, để nhạc của người dùng to lại giữa hai lời nhắc.
+        speechObserver.onFinish = { [weak self] in
+            guard let self, !self.synth.isSpeaking, self.sessionReady else { return }
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            self.sessionReady = false
+        }
+        synth.delegate = speechObserver
+#endif
     }
 
     /// Có giọng của ngôn ngữ đang dùng trên đồng hồ không. Nếu không, hệ thống sẽ đọc bằng giọng ngôn ngữ khác nghe rất sai.
@@ -37,6 +54,9 @@ final class VoiceGuide {
         let s = AVAudioSession.sharedInstance()
         try? s.setCategory(.playback, mode: .voicePrompt,
                            options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+#if os(iOS)
+        sessionReady = (try? s.setActive(true)) != nil
+#else
         activating = true
         let gen = audioGeneration
         // Chỉ coi là sẵn sàng khi hệ thống báo kích hoạt xong; thất bại thì lần đọc sau sẽ thử lại.
@@ -52,6 +72,7 @@ final class VoiceGuide {
                 self.sessionReady = ok
             }
         }
+#endif
     }
 
     /// Đánh dấu vừa đọc lời rẽ để cảnh báo thường tạm nhường.
@@ -99,8 +120,9 @@ final class VoiceGuide {
 
     func haptic(_ p: HapticPattern) {
         guard settings.hapticsEnabled else { return }
-        let dev = WKInterfaceDevice.current()
         Task { @MainActor in
+#if os(watchOS)
+            let dev = WKInterfaceDevice.current()
             switch p {
             case .right:   // 3 nhịp "lên" đều
                 for _ in 0..<3 {
@@ -117,6 +139,31 @@ final class VoiceGuide {
             case .arrive: dev.play(.success)
             case .tick: dev.play(.click)
             }
+#else
+            // iPhone chỉ rung khi app đang hiện trên màn hình.
+            switch p {
+            case .right, .left:
+                let impact = UIImpactFeedbackGenerator(style: .heavy)
+                for _ in 0..<(p == .right ? 3 : 2) {
+                    impact.impactOccurred()
+                    try? await Task.sleep(for: .milliseconds(p == .right ? 200 : 450))
+                }
+            case .warning: UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            case .alarm: UINotificationFeedbackGenerator().notificationOccurred(.error)
+            case .arrive: UINotificationFeedbackGenerator().notificationOccurred(.success)
+            case .tick: UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+#endif
         }
     }
 }
+
+#if os(iOS)
+private final class SpeechEndObserver: NSObject, AVSpeechSynthesizerDelegate {
+    var onFinish: (@MainActor () -> Void)?
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.onFinish?() }
+    }
+}
+#endif

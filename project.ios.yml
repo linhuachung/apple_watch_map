@@ -1,4 +1,4 @@
-# Đặc tả XcodeGen CHỈ dùng để cài thử lên đồng hồ thật (có app iPhone vỏ chứa app đồng hồ).
+# Đặc tả XcodeGen cho app iPhone (dẫn đường đầy đủ), nhúng kèm app đồng hồ.
 # Không thay thế project.yml / VietNavWatch.xcodeproj dùng cho build simulator.
 # Chạy: xcodegen generate --spec project.ios.yml  ->  tạo VietNavPhone.xcodeproj
 # Chưa kiểm chứng trên Xcode thật: cách nhúng app đồng hồ độc lập vào app iPhone có thể cần chỉnh sau lần chạy CI đầu.
@@ -18,22 +18,35 @@ targets:
     platform: iOS
     sources:
       - path: VietNavPhone
-      # Logic dùng chung với app đồng hồ.
-      - path: VietNavWatch/Core/Geo.swift
-      - path: VietNavWatch/Core/Models.swift
-      - path: VietNavWatch/Core/TimeRules.swift
-      - path: VietNavWatch/Core/PhoneLink.swift
-      - path: VietNavWatch/Providers/PlaceSearch.swift
+      # Dùng chung với app đồng hồ: toàn bộ logic, dữ liệu luật, biển báo, cài đặt, giới thiệu.
+      - path: VietNavWatch/Core
+      - path: VietNavWatch/Engine
+      - path: VietNavWatch/Providers
+      - path: VietNavWatch/Resources
+      - path: VietNavWatch/Views/Signs.swift
+      - path: VietNavWatch/Views/SettingsView.swift
+      - path: VietNavWatch/Views/AboutView.swift
     info:
       path: Supporting/ios/PhoneInfo.plist
       properties:
         CFBundleDisplayName: VietNav
         UILaunchScreen: {}
         LSRequiresIPhoneOS: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # "location": dẫn đường khi khóa màn hình. "audio": đọc lời nhắc khi khóa màn hình.
+        UIBackgroundModes:
+          - location
+          - audio
+        NSLocationWhenInUseUsageDescription: "VietNav dùng vị trí của bạn để dẫn đường và cảnh báo. Tọa độ dọc tuyến được gửi tới máy chủ bản đồ (Apple, OpenStreetMap) để lấy đường và biển báo."
+        VIETMAP_API_KEY: ""
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.VietNav
         TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
       - target: VietNavWatch
   VietNavWatch:

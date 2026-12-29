@@ -183,17 +183,17 @@ final class WatchSender: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     func send(_ place: Place) {
-        guard WCSession.isSupported() else { status = "Thiết bị này không dùng được Apple Watch."; return }
+        guard WCSession.isSupported() else { status = tr("Thiết bị này không dùng được Apple Watch.", "This device cannot use Apple Watch."); return }
         let session = WCSession.default
-        guard session.activationState == .activated else { status = "Đang kết nối đồng hồ, thử lại sau vài giây."; return }
-        guard session.isPaired else { status = "iPhone chưa ghép với Apple Watch."; return }
-        guard session.isWatchAppInstalled else { status = "Đồng hồ chưa cài VietNav."; return }
+        guard session.activationState == .activated else { status = tr("Đang kết nối đồng hồ, thử lại sau vài giây.", "Connecting to the watch, try again in a few seconds."); return }
+        guard session.isPaired else { status = tr("iPhone chưa ghép với Apple Watch.", "iPhone is not paired with an Apple Watch."); return }
+        guard session.isWatchAppInstalled else { status = tr("Đồng hồ chưa cài VietNav.", "VietNav is not installed on the watch."); return }
         do {
             // Ngữ cảnh ứng dụng: đồng hồ nhận bản mới nhất, kể cả khi app trên đồng hồ đang đóng.
             try session.updateApplicationContext(DestinationMessage.encode(place, sentAt: Date()))
-            status = "Đã gửi \"\(place.name)\". Mở VietNav trên đồng hồ."
+            status = tr("Đã gửi \"\(place.name)\". Mở VietNav trên đồng hồ.", "Sent \"\(place.name)\". Open VietNav on the watch.")
         } catch {
-            status = "Chưa gửi được: \(error.localizedDescription)"
+            status = tr("Chưa gửi được: \(error.localizedDescription)", "Not sent: \(error.localizedDescription)")
         }
     }
 

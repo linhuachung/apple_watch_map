@@ -2,6 +2,10 @@
 
 Cập nhật 28/12/2026. **Chưa kiểm chứng trên máy thật.** Mọi bước dưới đây là kế hoạch; hãy ghi lại chỗ nào hỏng để sửa.
 
+## App iPhone dùng được độc lập
+
+Từ 29/12/2026, app iPhone tự dẫn đường (bản đồ, chỉ rẽ, giọng nói, cảnh báo), không cần đồng hồ. Vì vậy sau khi cài `.ipa` bạn thử được ngay trên iPhone, kể cả khi app đồng hồ chưa cài vào được. Chưa thử trên máy thật.
+
 ## Điều Apple xác nhận
 - Tài khoản miễn phí được thử app trên thiết bị thật (Apple nói về cách làm qua Xcode; trang đó không nhắc Sideloadly hay AltStore).
 - Giới hạn: tối đa 3 thiết bị, 3 app mỗi thiết bị, 10 App ID; hồ sơ ký **hết hạn sau 7 ngày** (phải cài lại).

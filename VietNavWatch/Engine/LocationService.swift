@@ -20,6 +20,10 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         manager.activityType = .automotiveNavigation
+#if os(iOS)
+        // Mặc định iOS tự tạm dừng GPS khi đứng yên lâu, sẽ làm mất dẫn đường lúc dừng đèn đỏ.
+        manager.pausesLocationUpdatesAutomatically = false
+#endif
         manager.requestWhenInUseAuthorization()
     }
 
@@ -42,6 +46,9 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     func startReal() {
         stopSimulation()
         if backgroundLocationDeclared { manager.allowsBackgroundLocationUpdates = true }
+#if os(iOS)
+        manager.showsBackgroundLocationIndicator = true
+#endif
         manager.startUpdatingLocation()
         lastFixAt = Date()
         watchdog?.invalidate()

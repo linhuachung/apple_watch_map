@@ -101,12 +101,12 @@ struct SettingsView: View {
             Section(tr("Âm thanh", "Sound")) {
                 Toggle(tr("Giọng nói", "Voice"), isOn: $settings.voiceEnabled)
                 if settings.voiceEnabled && !VoiceGuide.hasVoice {
-                    Label(tr("Đồng hồ chưa có giọng tiếng Việt nên app sẽ không đọc to. Chỉ có chữ và rung.", "The watch has no English voice, so nothing is spoken. Text and haptics still work."),
+                    Label(tr("Máy chưa có giọng tiếng Việt nên app sẽ không đọc to. Chỉ có chữ và rung.", "This device has no English voice, so nothing is spoken. Text and haptics still work."),
                           systemImage: "exclamationmark.triangle.fill")
                         .font(.system(size: 12)).foregroundStyle(.orange)
                 }
                 Toggle("Rung", isOn: $settings.hapticsEnabled)
-                Text(tr("Loa đồng hồ và rung cổ tay là kênh chính khi lái xe máy. Hãy tự kiểm tra quy định về thiết bị âm thanh khi lái xe máy trước khi dùng tai nghe.", "The watch speaker and wrist taps are the main channels on a motorbike. Check the rules on audio devices before riding with earphones."))
+                Text(tr("Khi lái xe máy, hãy nghe giọng nói và cảm nhận rung thay vì nhìn màn hình. Tự kiểm tra quy định về thiết bị âm thanh trước khi dùng tai nghe.", "On a motorbike, rely on voice and haptics instead of the screen. Check the rules on audio devices before riding with earphones."))
                     .font(.caption2).foregroundStyle(.secondary)
             }
 
@@ -121,7 +121,7 @@ struct SettingsView: View {
                     Text(tr("Đường: Apple Maps. Camera, biển báo: OpenStreetMap.", "Roads: Apple Maps. Cameras and signs: OpenStreetMap."))
                         .font(.caption2).foregroundStyle(.secondary)
                 }
-                Text(tr("Bản đồ và giao thông tải trực tuyến mỗi lần dùng, không lưu bản đồ cũ trên đồng hồ. Cần có mạng khi dẫn đường.", "Map and traffic load online each time; no offline map on the watch. Navigation needs a network."))
+                Text(tr("Bản đồ và giao thông tải trực tuyến mỗi lần dùng, không lưu bản đồ cũ trên máy. Cần có mạng khi dẫn đường.", "Map and traffic load online each time; no offline map on the device. Navigation needs a network."))
                     .font(.caption2).foregroundStyle(.secondary)
                 if let t = warnings.osmDataTime {
                     Text(tr("Dữ liệu biển báo OSM cập nhật lúc \(Fmt.dateTime(t))", "OSM sign data updated \(Fmt.dateTime(t))"))

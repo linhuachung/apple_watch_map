@@ -16,6 +16,7 @@ let package = Package(
                 "Core/Settings.swift", "Core/Theme.swift",
                 "Engine/LocationService.swift", "Engine/NavigationEngine.swift",
                 "Engine/VoiceGuide.swift", "Engine/WarningEngine.swift",
+                "Engine/AppServices.swift",
                 "Providers/PlaceSearch.swift", "Providers/RoutingProvider.swift",
             ],
             sources: [

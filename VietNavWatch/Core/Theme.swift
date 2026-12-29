@@ -107,6 +107,10 @@ struct ThemedRoot<Content: View>: View {
                 .id(settings.lang)
                 .environment(\.palette, p)
                 .environment(\.colorScheme, scheme)
+#if os(iOS)
+                // Thanh trạng thái và các màn hệ thống trên iPhone cũng theo giao diện đã chọn.
+                .preferredColorScheme(scheme)
+#endif
         }
     }
 }
