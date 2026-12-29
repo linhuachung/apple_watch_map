@@ -227,4 +227,6 @@ Việc tiếp theo: đọc bước "Chẩn đoán máy" và các bước build t
 
 Run #6 (`e4112a0`, `macos-26-intel`): máy được cấp ngay, `swift test` xanh, app đồng hồ được biên dịch lần đầu và lỗi ở hai API không có trên watchOS: `Menu` (`SearchViews.swift`, đã thay bằng `confirmationDialog`) và `pausesLocationUpdatesAutomatically` (`LocationService.swift`, đã bỏ). Cả project sinh tay lẫn project XcodeGen đều biên dịch tới code, nên file project không phải nguyên nhân. Run #4 treo ở `xcodebuild -list` không lặp lại.
 
+**Run #7 (`5159897`): CI xanh, `BUILD SUCCEEDED` cho watchOS Simulator (không ký).** Chưa chạy app trên Simulator hay đồng hồ thật. Việc tiếp theo thay cho đoạn ở trên: chạy tay workflow để tạo `.ipa` và thử cài theo `docs/INSTALL_REAL_WATCH.md`. GitHub sẽ bỏ máy macOS Intel trong năm 2027, khi đó phải đổi `runs-on`.
+
 Lưu ý quy trình: `device_commit_files` không được ghi `.github/workflows/build.yml` (file được bảo vệ), nên người dùng tự chép file này.
