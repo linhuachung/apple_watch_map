@@ -26,6 +26,8 @@ final class AppSettings: ObservableObject {
     @Published var themeMode: ThemeMode { didSet { d.set(themeMode.rawValue, forKey: "themeMode") } }
     @Published var voiceEnabled: Bool { didSet { d.set(voiceEnabled, forKey: "voiceEnabled") } }
     @Published var hapticsEnabled: Bool { didSet { d.set(hapticsEnabled, forKey: "hapticsEnabled") } }
+    /// Ẩn bản đồ khi dẫn đường, chỉ hiện mũi tên lớn.
+    @Published var arrowOnly: Bool { didSet { d.set(arrowOnly, forKey: "arrowOnly") } }
 
     // Cảnh báo
     /// Số km/h vượt giới hạn trước khi cảnh báo.
@@ -55,6 +57,7 @@ final class AppSettings: ObservableObject {
         themeMode = ThemeMode(rawValue: d.string(forKey: "themeMode") ?? "") ?? .auto
         voiceEnabled = d.object(forKey: "voiceEnabled") as? Bool ?? true
         hapticsEnabled = d.object(forKey: "hapticsEnabled") as? Bool ?? true
+        arrowOnly = d.bool(forKey: "arrowOnly")
         speedTolerance = d.object(forKey: "speedTolerance") as? Int ?? 5
         disabledGroups = Set(d.stringArray(forKey: "disabledGroups")
                              ?? HazardGroup.allCases.filter { !$0.defaultOn }.map(\.rawValue))

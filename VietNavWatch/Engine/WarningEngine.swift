@@ -33,8 +33,8 @@ final class WarningEngine: ObservableObject {
     private var secondsPerMeter = 0.12
     private var lastSpeedAlert = Date.distantPast
     private var generation = 0
-    /// Tổng chiều dài (m) các đoạn không tải được dữ liệu cảnh báo, để báo rõ "thiếu dữ liệu" thay vì im lặng.
-    private var missingMeters = 0.0
+    /// Các đoạn không tải được dữ liệu cảnh báo: chờ tải lại, và để báo rõ "thiếu dữ liệu" thay vì im lặng.
+    private var failed = SegmentRetryQueue()
     private var loadingNow = false
 
     init(settings: AppSettings, voice: VoiceGuide, rules: RuleStore) {
@@ -51,7 +51,6 @@ final class WarningEngine: ObservableObject {
         let gen = generation
         let path = route.path
         secondsPerMeter = route.path.length > 0 ? route.duration / route.path.length : 0.12
-        missingMeters = 0
         loadingNow = true
         refreshStatus()
 
@@ -64,60 +63,41 @@ final class WarningEngine: ObservableObject {
 
         loadTask = Task { [weak self] in
             var start = 0.0
-            var skipped: [(from: Double, to: Double)] = []
-            while start < path.length {
-                guard !Task.isCancelled else { return }
-                // Đoạn đầu ngắn để có cảnh báo sớm và ít bị Overpass hết thời gian; các đoạn sau dài hơn.
-                let chunk = start == 0 ? 3_000.0 : 5_000.0
-                let end = min(path.length, start + chunk)
-
-                // Chỉ tải đoạn kế tiếp khi còn cách < 5 km.
-                while let engine = self, start - engine.currentAlong > 5_000 {
-                    try? await Task.sleep(for: .seconds(5))
-                    if Task.isCancelled { return }
-                }
+            while !Task.isCancelled {
                 guard let engine = self, engine.generation == gen else { return }
-
-                var ok = false
-                for attempt in 1...3 {
-                    ok = await engine.loadChunk(gen: gen, path: path, vehicle: vehicle, from: start, to: end,
-                                              restrictionsOn: restrictionsOn, weight: weight,
-                                              ruleSnapshot: ruleSnapshot, pattern: pattern, now: now)
-                    if ok || Task.isCancelled { break }
-                    // Giãn dần 8, 16 giây khi máy chủ báo bận.
-                    try? await Task.sleep(for: .seconds(8 * attempt))
-                }
-                guard !Task.isCancelled, engine.generation == gen else { return }
-                if ok {
-                    engine.loadingNow = false
-                } else {
-                    skipped.append((from: start, to: end))
-                    engine.missingMeters += end - start
-                }
+                engine.failed.drop(passed: engine.currentAlong)
                 engine.refreshStatus()
-                start = end
-            }
 
-            // Thử lại các đoạn bị bỏ (mất sóng thoáng qua) vài lần, mỗi lần cách 30 giây.
-            var round = 0
-            while !skipped.isEmpty, round < 4 {
-                round += 1
-                try? await Task.sleep(for: .seconds(30))
-                guard !Task.isCancelled, let engine = self, engine.generation == gen else { return }
-                var still: [(from: Double, to: Double)] = []
-                for s in skipped where s.to > engine.currentAlong {      // đoạn đã đi qua thì không cần nữa
+                // Đoạn lỗi được thử lại xen giữa lúc tải, để kịp có dữ liệu trước khi xe tới.
+                if let s = engine.failed.nextDue(now: Date()) {
                     let ok = await engine.loadChunk(gen: gen, path: path, vehicle: vehicle, from: s.from, to: s.to,
-                                                  restrictionsOn: restrictionsOn, weight: weight,
-                                                  ruleSnapshot: ruleSnapshot, pattern: pattern, now: now)
-                    guard engine.generation == gen else { return }
-                    if ok { engine.missingMeters = max(0, engine.missingMeters - (s.to - s.from)) } else { still.append(s) }
+                                                    restrictionsOn: restrictionsOn, weight: weight,
+                                                    ruleSnapshot: ruleSnapshot, pattern: pattern, now: now)
+                    guard !Task.isCancelled, engine.generation == gen else { return }
+                    if ok { engine.failed.succeed(s) } else { engine.failed.fail(s, now: Date()) }
+                } else if start < path.length, start - engine.currentAlong <= 5_000 {
+                    // Đoạn đầu ngắn để có cảnh báo sớm và ít bị Overpass hết thời gian; các đoạn sau dài hơn.
+                    // Chỉ tải đoạn kế tiếp khi còn cách < 5 km.
+                    let end = min(path.length, start + (start == 0 ? 3_000.0 : 5_000.0))
+                    var ok = false
+                    for attempt in 1...3 {
+                        ok = await engine.loadChunk(gen: gen, path: path, vehicle: vehicle, from: start, to: end,
+                                                    restrictionsOn: restrictionsOn, weight: weight,
+                                                    ruleSnapshot: ruleSnapshot, pattern: pattern, now: now)
+                        if ok || Task.isCancelled || attempt == 3 { break }
+                        // Giãn dần 8, 16 giây khi máy chủ báo bận.
+                        try? await Task.sleep(for: .seconds(8 * attempt))
+                    }
+                    guard !Task.isCancelled, engine.generation == gen else { return }
+                    if !ok { engine.failed.add(from: start, to: end, now: Date()) }
+                    engine.loadingNow = false
+                    start = end
+                } else if start >= path.length, !engine.failed.hasPending {
+                    return
+                } else {
+                    try? await Task.sleep(for: .seconds(5))
                 }
-                skipped = still
-                engine.refreshStatus()
             }
-            guard let engine = self, engine.generation == gen else { return }
-            engine.loadingNow = false
-            engine.refreshStatus()
         }
     }
 
@@ -151,13 +131,16 @@ final class WarningEngine: ObservableObject {
     }
 
     private func refreshStatus() {
-        if missingMeters > 0 {
-            dataStatus = "Thiếu cảnh báo \(Fmt.distance(missingMeters))"
+        let status: String
+        if failed.missingMeters > 0 {
+            status = "Thiếu cảnh báo \(Fmt.distance(failed.missingMeters))"
         } else if loadingNow {
-            dataStatus = "Đang tải cảnh báo…"
+            status = "Đang tải cảnh báo…"
         } else {
-            dataStatus = ""
+            status = ""
         }
+        // Hàm này chạy mỗi vòng chờ, chỉ ghi khi đổi để màn hình không vẽ lại vô ích.
+        if dataStatus != status { dataStatus = status }
     }
 
     func stop() {
@@ -176,7 +159,7 @@ final class WarningEngine: ObservableObject {
         nearby = []
         currentAlong = 0
         dataStatus = ""
-        missingMeters = 0
+        failed = SegmentRetryQueue()
         loadingNow = false
         restrictionCount = 0
     }

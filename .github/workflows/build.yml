@@ -18,6 +18,7 @@ jobs:
         run: swift --version
 
       - name: swift test (logic thuần)
+        id: test
         timeout-minutes: 10
         continue-on-error: true
         run: |
@@ -76,6 +77,11 @@ jobs:
       - name: Tóm tắt
         if: always()
         run: |
+          if [ -f test.log ]; then
+            grep -E "error:" test.log | sort -u | head -9 | while IFS= read -r L; do
+              echo "::error title=test.log::$L"
+            done
+          fi
           for F in build.log build-xcodegen.log; do
             [ -f "$F" ] || continue
             echo "=============== $F ==============="
@@ -104,12 +110,14 @@ jobs:
             build.log
             build-xcodegen.log
 
-      # Các bước build dùng continue-on-error, nên phải tự đánh đỏ run khi project trong repo không build được.
+      # Test và build dùng continue-on-error, nên phải tự đánh đỏ run khi một trong hai hỏng.
       - name: Kết luận
         if: always()
         run: |
+          echo "swift test: ${{ steps.test.outcome }}"
           echo "project trong repo: ${{ steps.build.outcome }}"
           echo "project sinh từ project.yml: ${{ steps.build_xcodegen.outcome }}"
+          test "${{ steps.test.outcome }}" = "success"
           test "${{ steps.build.outcome }}" = "success"
 
   # Tạo file .ipa CHƯA KÝ (app iPhone vỏ + app đồng hồ) để cài thử bằng Sideloadly/AltStore với Apple ID miễn phí.

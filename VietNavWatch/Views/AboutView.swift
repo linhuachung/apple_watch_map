@@ -12,6 +12,11 @@ struct AboutView: View {
                     .font(.system(size: 12))
                 Text("Luật có nhãn \"Chưa xác minh\" chưa được đối chiếu với văn bản gốc còn hiệu lực. Không có cảnh báo không có nghĩa là đường không cấm.")
                     .font(.system(size: 12))
+                Text("Bạn tự chịu rủi ro khi dùng chỉ đường theo thời gian thực. Dữ liệu vị trí có thể không chính xác.")
+                    .font(.system(size: 12, weight: .semibold))
+                // Câu tiếng Anh giữ nguyên văn theo điều khoản Apple Developer cho app dẫn đường.
+                Text("YOUR USE OF THIS REAL TIME ROUTE GUIDANCE APPLICATION IS AT YOUR SOLE RISK. LOCATION DATA MAY NOT BE ACCURATE.")
+                    .font(.system(size: 10)).foregroundStyle(.secondary)
             }
 
             Section("Quyền riêng tư") {

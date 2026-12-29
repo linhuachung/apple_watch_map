@@ -18,6 +18,9 @@ struct SettingsView: View {
                     Text("Sáng từ 07:00 đến 17:00, tối còn lại. Bản đồ đổi theo.")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
+                Toggle("Chỉ mũi tên", isOn: $settings.arrowOnly)
+                Text("Ẩn bản đồ khi dẫn đường, mũi tên và khoảng cách to hơn.")
+                    .font(.caption2).foregroundStyle(.secondary)
             }
 
             Section("Phương tiện") {

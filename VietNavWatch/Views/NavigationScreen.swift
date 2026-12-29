@@ -22,10 +22,14 @@ struct NavigationScreen: View {
 
     var body: some View {
         ZStack {
-            mapLayer
+            if settings.arrowOnly {
+                Color.black.ignoresSafeArea()
+            } else {
+                mapLayer
+            }
             VStack(spacing: 4) {
                 topBanner
-                if !chipItems.isEmpty && nav.state == .navigating { chipRow }
+                if showsChips { chipRow }
                 if location.gpsLost {
                     noticeBanner("Mất GPS", icon: "location.slash.fill")
                 } else if let n = nav.notice {
@@ -106,11 +110,47 @@ struct NavigationScreen: View {
     @ViewBuilder private var topBanner: some View {
         if nav.state == .arrived {
             arrivedBanner
-        } else if let w = warnings.banner, insideBanner == nil {
-            warningBanner(w)
-        } else if let step = nav.upcomingStep {
-            maneuverBanner(step)
+        } else {
+            // Mũi tên rẽ luôn hiện; cảnh báo nằm ngay dưới, không che mất chỗ rẽ.
+            if let step = nav.upcomingStep {
+                if settings.arrowOnly {
+                    largeManeuver(step)
+                } else {
+                    maneuverBanner(step)
+                }
+            }
+            if let w = shownWarning { warningBanner(w) }
         }
+    }
+
+    private var shownWarning: WarningBanner? { insideBanner == nil ? warnings.banner : nil }
+
+    /// Màn hình nhỏ: bỏ dải chip khi đã hết chỗ (nút quay lại đường cũ, hoặc mũi tên lớn kèm cảnh báo).
+    private var showsChips: Bool {
+        !chipItems.isEmpty && nav.state == .navigating && !nav.canUndoSwitch
+            && !(settings.arrowOnly && shownWarning != nil)
+    }
+
+    /// Chế độ chỉ mũi tên: nhìn lướt là thấy hướng và khoảng cách.
+    private func largeManeuver(_ step: Step) -> some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 8) {
+                Image(systemName: step.kind.symbol)
+                    .font(.system(size: 60, weight: .black))
+                Text(Fmt.distance(nav.distanceToManeuver))
+                    .font(.system(size: 36, weight: .heavy, design: .rounded))
+                    .minimumScaleFactor(0.6).lineLimit(1)
+            }
+            Text(nav.isRerouting ? "Đang tìm đường mới…" : (step.roadName ?? step.kind.phrase))
+                .font(.system(size: 17, weight: .semibold))
+                .lineLimit(shownWarning == nil ? 2 : 1).minimumScaleFactor(0.75)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(6)
+        .background(bannerBackground(palette.go))
+        .foregroundStyle(.white)
+        .accessibilityElement(children: .combine)
     }
 
     /// Nền banner: màu đặc khi sáng; khi đồng hồ hạ sáng thì nền đen, viền màu.
@@ -161,22 +201,20 @@ struct NavigationScreen: View {
             case .info: return palette.text
             }
         }()
+        let subtitle = [w.detail, unverified ? "chưa xác minh" : nil].compactMap { $0 }.joined(separator: " · ")
         return HStack(spacing: 8) {
             if let kind = w.hazardKind {
-                HazardSign(kind: kind, limit: w.limit, size: 42)
+                HazardSign(kind: kind, limit: w.limit, size: 34)
             } else if let rk = w.restrictionKind {
-                RestrictionSign(kind: rk, vehicle: settings.vehicle, size: 42, unverified: unverified)
+                RestrictionSign(kind: rk, vehicle: settings.vehicle, size: 34, unverified: unverified)
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(Fmt.distance(w.distance))
-                    .font(.system(size: 24, weight: .heavy, design: .rounded))
+                    .font(.system(size: 20, weight: .heavy, design: .rounded))
                     .lineLimit(1).minimumScaleFactor(0.8)
-                Text(w.title).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.85)
-                if let d = w.detail {
-                    Text(d).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.85)
-                }
-                if unverified {
-                    Text("Chưa xác minh").font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                Text(w.title).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75)
+                if !subtitle.isEmpty {
+                    Text(subtitle).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
                 }
             }
             Spacer(minLength: 0)

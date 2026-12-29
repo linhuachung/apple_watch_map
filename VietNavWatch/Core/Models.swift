@@ -212,6 +212,50 @@ struct SpeedZone {
     let limit: Int
 }
 
+// MARK: - Tải lại đoạn cảnh báo bị lỗi
+
+/// Các đoạn tuyến tải dữ liệu cảnh báo bị lỗi, chờ tải lại. Đoạn gần điểm xuất phát nhất được thử trước.
+struct SegmentRetryQueue {
+    struct Segment: Equatable {
+        let from: Double
+        let to: Double
+        var attempts = 0
+        var retryAt: Date
+    }
+
+    static let delay: TimeInterval = 30
+    static let maxAttempts = 4
+
+    private(set) var segments: [Segment] = []
+
+    /// Tổng chiều dài (m) còn thiếu dữ liệu, kể cả đoạn đã hết lượt thử.
+    var missingMeters: Double { segments.reduce(0) { $0 + $1.to - $1.from } }
+    var hasPending: Bool { segments.contains { $0.attempts < Self.maxAttempts } }
+
+    mutating func add(from: Double, to: Double, now: Date) {
+        segments.append(Segment(from: from, to: to, retryAt: now.addingTimeInterval(Self.delay)))
+    }
+
+    /// Đoạn xe đã đi qua thì không cần nữa.
+    mutating func drop(passed along: Double) {
+        segments.removeAll { $0.to <= along }
+    }
+
+    func nextDue(now: Date) -> Segment? {
+        segments.filter { $0.attempts < Self.maxAttempts && $0.retryAt <= now }.min { $0.from < $1.from }
+    }
+
+    mutating func succeed(_ segment: Segment) {
+        segments.removeAll { $0.from == segment.from }
+    }
+
+    mutating func fail(_ segment: Segment, now: Date) {
+        guard let i = segments.firstIndex(where: { $0.from == segment.from }) else { return }
+        segments[i].attempts += 1
+        segments[i].retryAt = now.addingTimeInterval(Self.delay)
+    }
+}
+
 // MARK: - Khung giờ cấm
 
 enum RestrictionKind: String {
