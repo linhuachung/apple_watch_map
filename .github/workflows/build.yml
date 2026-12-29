@@ -120,19 +120,21 @@ jobs:
           test "${{ steps.test.outcome }}" = "success"
           test "${{ steps.build.outcome }}" = "success"
 
-  # Tạo file .ipa CHƯA KÝ (app iPhone vỏ + app đồng hồ) để cài thử bằng Sideloadly/AltStore với Apple ID miễn phí.
-  # Chỉ chạy khi bấm "Run workflow" bằng tay, để không tốn thêm phút macOS ở mỗi lần push.
+  # Build app iPhone (chứa app đồng hồ) và đóng gói .ipa CHƯA KÝ để cài thử bằng Sideloadly/AltStore.
+  # Chạy ở mọi lần push: đây là chỗ duy nhất biên dịch code app iPhone.
   ipa:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26-intel
     timeout-minutes: 45
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
-      - name: Cài XcodeGen
-        timeout-minutes: 10
-        run: brew install xcodegen
+      - name: Tải XcodeGen (bản dựng sẵn, nhanh hơn brew trên máy Intel)
+        timeout-minutes: 5
+        run: |
+          set -e
+          curl -sSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Sinh VietNavPhone.xcodeproj
         timeout-minutes: 5
@@ -155,10 +157,11 @@ jobs:
           set -e
           APP=build/VietNav.xcarchive/Products/Applications/VietNavPhone.app
           echo "App: $APP"
-          test -d "$APP" || { echo "KHÔNG thấy VietNavPhone.app trong archive"; find build/VietNav.xcarchive -maxdepth 4 | head -50; exit 1; }
+          test -d "$APP" || { echo "::error::KHÔNG thấy VietNavPhone.app trong archive"; find build/VietNav.xcarchive -maxdepth 4 | head -50; exit 1; }
           echo "Nội dung thư mục Watch (phải có app đồng hồ):"
-          test -d "$APP/Watch" || { echo "KHÔNG có thư mục Watch trong app iPhone: .ipa sẽ vô dụng"; exit 1; }
+          test -d "$APP/Watch" || { echo "::error::KHÔNG có thư mục Watch trong app iPhone: .ipa sẽ vô dụng"; exit 1; }
           ls "$APP/Watch"
+          echo "::notice title=ipa::Watch chứa $(ls "$APP/Watch" | tr '\n' ' ')"
           for W in "$APP"/Watch/*.app; do
             echo "== Info.plist của $W =="
             plutil -p "$W/Info.plist" | grep -E "CFBundleIdentifier|WKCompanionAppBundleIdentifier|WKRunsIndependentlyOfCompanionApp|WKApplication" || true
@@ -166,6 +169,16 @@ jobs:
           mkdir -p Payload
           cp -R "$APP" Payload/
           zip -qry VietNav-unsigned.ipa Payload
+
+      - name: Tóm tắt lỗi
+        if: always()
+        run: |
+          [ -f ipa-build.log ] || exit 0
+          RESULT=$(grep -oE "ARCHIVE (SUCCEEDED|FAILED)" ipa-build.log | tail -1)
+          echo "::notice title=ipa::${RESULT:-không có dòng kết quả ARCHIVE}"
+          grep -E "error:" ipa-build.log | sort -u | head -9 | while IFS= read -r L; do
+            echo "::error title=ipa::$L"
+          done
 
       - name: Lưu .ipa và log
         if: always()

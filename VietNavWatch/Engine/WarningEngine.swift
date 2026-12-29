@@ -36,6 +36,8 @@ final class WarningEngine: ObservableObject {
     /// Các đoạn không tải được dữ liệu cảnh báo: chờ tải lại, và để báo rõ "thiếu dữ liệu" thay vì im lặng.
     private var failed = SegmentRetryQueue()
     private var loadingNow = false
+    /// Dữ liệu OSM đã tải trong chuyến này, để khi đổi đường có cảnh báo ngay, không phải chờ tải lại.
+    private var cache: [String: OverpassElement] = [:]
 
     init(settings: AppSettings, voice: VoiceGuide, rules: RuleStore) {
         self.settings = settings
@@ -46,7 +48,10 @@ final class WarningEngine: ObservableObject {
     // MARK: Nạp dữ liệu
 
     func start(route: NavRoute, vehicle: VehicleType) {
+        // Đang dẫn đường mà đổi tuyến thì `cache` còn dữ liệu; kết thúc chuyến thì `stop()` đã xóa.
+        let previous = cache
         stop()
+        cache = previous
         generation += 1
         let gen = generation
         let path = route.path
@@ -61,7 +66,14 @@ final class WarningEngine: ObservableObject {
         let pattern = restrictionsOn ? OverpassClient.namePattern(for: ruleSnapshot) : nil
         let now = Date()
 
+        let cached = Array(previous.values)
+
         loadTask = Task { [weak self] in
+            if !cached.isEmpty, let engine = self {
+                await engine.apply(elements: cached, gen: gen, path: path, vehicle: vehicle, from: 0, to: path.length,
+                                   restrictionsOn: restrictionsOn, weight: weight,
+                                   ruleSnapshot: ruleSnapshot, now: now)
+            }
             var start = 0.0
             while !Task.isCancelled {
                 guard let engine = self, engine.generation == gen else { return }
@@ -110,24 +122,33 @@ final class WarningEngine: ObservableObject {
         do {
             let fetched = try await client.fetch(along: pts, includeRestrictions: restrictionsOn,
                                                  roadNamePattern: pattern)
-            let elements = fetched.elements
-            let result = await Task.detached(priority: .utility) { () -> ([RouteHazard], [SpeedZone], [RouteRestriction]) in
-                let base = WarningProcessor.process(elements, path: path, vehicle: vehicle, from: from, to: to)
-                let limits: [RouteRestriction] = restrictionsOn
-                    ? RestrictionProcessor.process(elements: elements, path: path, vehicle: vehicle,
-                                                   weightKg: weight, rules: ruleSnapshot, now: now,
-                                                   from: from, to: to)
-                    : []
-                return (base.hazards, base.zones, limits)
-            }.value
             guard generation == gen else { return true }
-            merge(result.0, result.1, result.2)
+            for e in fetched.elements { cache["\(e.type)\(e.id)"] = e }
+            await apply(elements: fetched.elements, gen: gen, path: path, vehicle: vehicle, from: from, to: to,
+                        restrictionsOn: restrictionsOn, weight: weight, ruleSnapshot: ruleSnapshot, now: now)
             let t: Date? = fetched.dataTime
             if let t { osmDataTime = max(osmDataTime ?? t, t) }
             return true
         } catch {
             return false
         }
+    }
+
+    /// Chiếu dữ liệu OSM lên tuyến (ngoài main thread) rồi gộp vào danh sách cảnh báo.
+    private func apply(elements: [OverpassElement], gen: Int, path: RoutePath, vehicle: VehicleType,
+                       from: Double, to: Double, restrictionsOn: Bool, weight: Int,
+                       ruleSnapshot: [RestrictionRule], now: Date) async {
+        let result = await Task.detached(priority: .utility) { () -> ([RouteHazard], [SpeedZone], [RouteRestriction]) in
+            let base = WarningProcessor.process(elements, path: path, vehicle: vehicle, from: from, to: to)
+            let limits: [RouteRestriction] = restrictionsOn
+                ? RestrictionProcessor.process(elements: elements, path: path, vehicle: vehicle,
+                                               weightKg: weight, rules: ruleSnapshot, now: now,
+                                               from: from, to: to)
+                : []
+            return (base.hazards, base.zones, limits)
+        }.value
+        guard generation == gen else { return }
+        merge(result.0, result.1, result.2)
     }
 
     private func refreshStatus() {
@@ -147,6 +168,7 @@ final class WarningEngine: ObservableObject {
         loadTask?.cancel()
         loadTask = nil
         generation += 1
+        cache = [:]
         hazards = []
         zones = []
         restrictions = []
@@ -173,11 +195,16 @@ final class WarningEngine: ObservableObject {
 
         for r in newRestrictions {
             // Đoạn nằm ở ranh giới hai lần tải có thể bị tìm thấy hai lần.
-            let dup = restrictions.contains {
+            let dup = restrictions.firstIndex {
                 $0.kind == r.kind && $0.source == r.source && $0.schedule == r.schedule &&
                     $0.startAlong < r.endAlong && r.startAlong < $0.endAlong
             }
-            if !dup { restrictions.append(r) }
+            if let i = dup {
+                // Dữ liệu cũ chỉ phủ một phần đoạn cấm: lấy đoạn mới nếu nó bao trọn đoạn đã có.
+                if r.startAlong <= restrictions[i].startAlong && r.endAlong >= restrictions[i].endAlong { restrictions[i] = r }
+            } else {
+                restrictions.append(r)
+            }
         }
         restrictions.sort { $0.startAlong < $1.startAlong }
         restrictionCount = restrictions.count

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B2E4D1C38A6F4D62B9E71F32 /* PhoneLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F3C0D29B7E4C51A8D60E21 /* PhoneLink.swift */; };
 		3DD8209351345D51F60F5FEF /* VietNavApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63880FA07B323E106EBFC618 /* VietNavApp.swift */; };
 		B51FAF75D284AD9C0F032ED4 /* Geo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 869475329CF0E52E1D09A6F8 /* Geo.swift */; };
 		8A7F37771864F0042134AB5E /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9271ACE9DC7C3D0B7E92EAFA /* Models.swift */; };
@@ -34,6 +35,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A1F3C0D29B7E4C51A8D60E21 /* PhoneLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLink.swift; sourceTree = "<group>"; };
 		63880FA07B323E106EBFC618 /* VietNavApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VietNavApp.swift; sourceTree = "<group>"; };
 		869475329CF0E52E1D09A6F8 /* Geo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Geo.swift; sourceTree = "<group>"; };
 		9271ACE9DC7C3D0B7E92EAFA /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -102,6 +104,7 @@
 			children = (
 				869475329CF0E52E1D09A6F8 /* Geo.swift */,
 				9271ACE9DC7C3D0B7E92EAFA /* Models.swift */,
+				A1F3C0D29B7E4C51A8D60E21 /* PhoneLink.swift */,
 				1D88A98F53C2834C4242ECE1 /* RuleStore.swift */,
 				0B736FCEFA86BB5BD6ADE55A /* Settings.swift */,
 				77B8B27AEDD3B5D36059C15E /* Theme.swift */,
@@ -246,6 +249,7 @@
 				3DD8209351345D51F60F5FEF /* VietNavApp.swift in Sources */,
 				B51FAF75D284AD9C0F032ED4 /* Geo.swift in Sources */,
 				8A7F37771864F0042134AB5E /* Models.swift in Sources */,
+				B2E4D1C38A6F4D62B9E71F32 /* PhoneLink.swift in Sources */,
 				8842966C29CC31FE6D3290E0 /* RuleStore.swift in Sources */,
 				5C7164962BD527B42F927421 /* Settings.swift in Sources */,
 				F6EF8E9C152F2FD890D233A8 /* Theme.swift in Sources */,

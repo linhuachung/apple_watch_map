@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// App iPhone đi kèm. Hiện CHƯA đồng bộ gì sang đồng hồ: mọi thao tác dẫn đường và cài đặt nằm trên Apple Watch.
-/// Các màn hình ở đây chỉ để hướng dẫn cài thử, giải thích cảnh báo và nhắc hạn 7 ngày của tài khoản miễn phí.
+/// App iPhone đi kèm: tìm điểm đến rồi gửi sang đồng hồ, hướng dẫn cài thử và giải thích cảnh báo.
+/// Dẫn đường và cài đặt vẫn nằm trên Apple Watch; đồng hồ chạy được mà không cần app này.
 @main
 struct VietNavPhoneApp: App {
     var body: some Scene {
@@ -12,6 +12,8 @@ struct VietNavPhoneApp: App {
 struct PhoneRootView: View {
     var body: some View {
         TabView {
+            NavigationStack { SendView() }
+                .tabItem { Label("Tìm đường", systemImage: "paperplane") }
             NavigationStack { StartView() }
                 .tabItem { Label("Bắt đầu", systemImage: "checklist") }
             NavigationStack { VehiclesView() }
@@ -66,7 +68,7 @@ struct StartView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("VietNav chạy trên Apple Watch")
                             .font(.headline)
-                        Text("Mở app VietNav trên đồng hồ để tìm đường. App iPhone này chưa gửi hay nhận dữ liệu từ đồng hồ.")
+                        Text("Tìm đường ngay trên đồng hồ, hoặc tìm ở tab Tìm đường trên iPhone rồi gửi sang.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -193,11 +195,11 @@ struct AboutPhoneView: View {
             }
             .font(.subheadline)
             Section("Quyền riêng tư") {
-                Text("Vị trí chỉ dùng trên đồng hồ để dẫn đường. Tọa độ dọc tuyến được gửi tới máy chủ bản đồ để lấy đường và biển báo. App iPhone này không thu thập dữ liệu nào.")
+                Text("Vị trí chỉ dùng trên đồng hồ để dẫn đường. Tọa độ dọc tuyến được gửi tới máy chủ bản đồ để lấy đường và biển báo. Nội dung bạn tìm trên iPhone được gửi tới Apple Maps hoặc OpenStreetMap; link rút gọn bạn dán được mở tại Google. App không lưu các nội dung này.")
                     .font(.subheadline)
             }
             Section("Trạng thái bản thử") {
-                Text("Chưa có đồng bộ iPhone và đồng hồ. Chưa có nhập địa điểm trên iPhone. Giờ cấm chưa xác minh sẽ được ghi rõ là “chưa xác minh”.")
+                Text("Gửi điểm đến từ iPhone sang đồng hồ chưa được thử trên máy thật. Cài đặt chưa đồng bộ giữa hai máy. Giờ cấm chưa xác minh sẽ được ghi rõ là “chưa xác minh”.")
                     .font(.subheadline)
             }
         }

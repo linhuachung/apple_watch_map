@@ -20,6 +20,7 @@ let package = Package(
             ],
             sources: [
                 "Core/Geo.swift", "Core/Models.swift", "Core/TimeRules.swift", "Core/RuleStore.swift",
+                "Core/PhoneLink.swift",
                 "Engine/RouteComparer.swift",
                 "Providers/OverpassClient.swift", "Providers/RestrictionProcessor.swift",
             ]

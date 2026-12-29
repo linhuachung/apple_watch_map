@@ -11,6 +11,8 @@ final class AppEnvironment: ObservableObject {
     let nav: NavigationEngine
     let rules: RuleStore
     let saved: SavedPlaces
+    /// Điểm đến do iPhone gửi sang (nếu dùng app iPhone).
+    let inbox = PhoneInbox()
     private var bag = Set<AnyCancellable>()
 
     init() {
@@ -83,6 +85,7 @@ struct VietNavApp: App {
                 .environmentObject(env.warnings)
                 .environmentObject(env.rules)
                 .environmentObject(env.saved)
+                .environmentObject(env.inbox)
         }
     }
 }

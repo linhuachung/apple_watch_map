@@ -18,6 +18,12 @@ targets:
     platform: iOS
     sources:
       - path: VietNavPhone
+      # Logic dùng chung với app đồng hồ.
+      - path: VietNavWatch/Core/Geo.swift
+      - path: VietNavWatch/Core/Models.swift
+      - path: VietNavWatch/Core/TimeRules.swift
+      - path: VietNavWatch/Core/PhoneLink.swift
+      - path: VietNavWatch/Providers/PlaceSearch.swift
     info:
       path: Supporting/ios/PhoneInfo.plist
       properties:

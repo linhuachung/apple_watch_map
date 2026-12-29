@@ -31,6 +31,7 @@ struct PlaceRow: View {
 struct SearchView: View {
     @EnvironmentObject var location: LocationService
     @EnvironmentObject var saved: SavedPlaces
+    @EnvironmentObject var inbox: PhoneInbox
     @Environment(\.palette) private var palette
     @State private var query = ""
     @State private var results: [Place] = []
@@ -56,6 +57,14 @@ struct SearchView: View {
                         .font(.system(size: 14, weight: .bold))
                     Text("Bật trong Cài đặt đồng hồ > Quyền riêng tư > Dịch vụ định vị. Bạn vẫn tìm được điểm đến và xem lộ trình từ một nơi bạn chọn.")
                         .font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+            }
+
+            if let p = inbox.destination {
+                Section("Từ iPhone") {
+                    NavigationLink(value: p) {
+                        Label { PlaceRow(place: p) } icon: { Image(systemName: "iphone").foregroundStyle(palette.route) }
+                    }
                 }
             }
 
