@@ -5,29 +5,20 @@ on:
   workflow_dispatch:
 
 jobs:
-  # Unit test cho phần logic thuần (hình học, khung giờ, luật, so sánh tuyến). Chạy riêng để không chặn việc build app.
-  test:
+  # Một job duy nhất (test rồi build) vì GitHub hay không cấp máy macOS cho job thứ hai chạy song song.
+  ci:
     runs-on: macos-26
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+
       - name: Swift version
         run: swift --version
-      - name: swift test
+
+      - name: swift test (logic thuần)
+        continue-on-error: true
         run: |
           set -o pipefail
           swift test 2>&1 | tee test.log
-      - name: Lưu log test
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-log
-          path: test.log
-
-  build:
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v4
 
       - name: Xcode version
         run: xcodebuild -version
@@ -53,9 +44,63 @@ jobs:
           echo "=== Cảnh báo (warning:), 30 dòng đầu ==="
           grep -E "warning:" build.log | head -30 || true
 
-      - name: Lưu log build
+      - name: Lưu log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: build-log
-          path: build.log
+          name: ci-log
+          path: |
+            test.log
+            build.log
+
+  # Tạo file .ipa CHƯA KÝ (app iPhone vỏ + app đồng hồ) để cài thử bằng Sideloadly/AltStore với Apple ID miễn phí.
+  # Chỉ chạy khi bấm "Run workflow" bằng tay, để không tốn thêm phút macOS ở mỗi lần push.
+  ipa:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cài XcodeGen
+        run: brew install xcodegen
+
+      - name: Sinh VietNavPhone.xcodeproj
+        run: xcodegen generate --spec project.ios.yml
+
+      - name: Archive (không ký)
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project VietNavPhone.xcodeproj \
+            -scheme VietNavPhone \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/VietNav.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee ipa-build.log
+
+      - name: Đóng gói .ipa
+        run: |
+          set -e
+          APP=build/VietNav.xcarchive/Products/Applications/VietNavPhone.app
+          echo "App: $APP"
+          test -d "$APP" || { echo "KHÔNG thấy VietNavPhone.app trong archive"; find build/VietNav.xcarchive -maxdepth 4 | head -50; exit 1; }
+          echo "Nội dung thư mục Watch (phải có app đồng hồ):"
+          test -d "$APP/Watch" || { echo "KHÔNG có thư mục Watch trong app iPhone: .ipa sẽ vô dụng"; exit 1; }
+          ls "$APP/Watch"
+          for W in "$APP"/Watch/*.app; do
+            echo "== Info.plist của $W =="
+            plutil -p "$W/Info.plist" | grep -E "CFBundleIdentifier|WKCompanionAppBundleIdentifier|WKRunsIndependentlyOfCompanionApp|WKApplication" || true
+          done
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry VietNav-unsigned.ipa Payload
+
+      - name: Lưu .ipa và log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa-unsigned
+          path: |
+            VietNav-unsigned.ipa
+            ipa-build.log
