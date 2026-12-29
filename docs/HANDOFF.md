@@ -166,7 +166,7 @@ Không có Xcode trong môi trường làm việc nên **chưa từng biên dị
 
 ```
 VietNavWatch/
-  .github/workflows/build.yml        (CI, macos-26)
+  .github/workflows/build.yml        (CI, macos-26-intel)
   data/restrictions.json             (luật, app tải bản này)
   data/README.md                     (quy tắc nhập luật)
   docs/HANDOFF.md                    (file này)
@@ -208,3 +208,19 @@ Công cụ ngoài repo (trong sandbox của Claude, có thể mất): `/home/cla
 - CHƯA làm: cảnh báo khi tuyến xe máy vẫn có đoạn cao tốc (hiện chỉ xin Apple Maps tránh cao tốc).
 - Rủi ro mở: xe máy vẫn dùng `maxspeed` chung khi không có số riêng; số này có thể cao hơn mức được phép cho xe máy. Chưa xác minh số liệu luật.
 - Canvas: thêm bảng 12 (thử xe máy) và 13 (cài thử).
+
+## Cập nhật 29/12/2026 (tình hình CI)
+Kết quả thật trên GitHub Actions (đây là bằng chứng biên dịch đầu tiên):
+- Run #1 (`macos-26`, hai job): cả hai bị hủy sau 15 phút vì không có máy macOS.
+- Run #2: job `test` **xanh, `swift test` chạy qua** (logic thuần và test xe máy biên dịch và đạt). Job `build` không bao giờ được cấp máy.
+- Run #3 (một job `ci`, `macos-26`): không được cấp máy, bị hủy sau 15 phút. Ghi chú của GitHub: hàng đợi macOS arm64 đang quá tải.
+- Run #4 (`macos-26-intel`): **có máy**. `swift test` xong trong 1 phút 35 giây. Bước `xcodebuild -list -project VietNavWatch.xcodeproj` **treo gần 45 phút** rồi báo "The hosted runner lost communication with the server". Chưa biết nguyên nhân (chưa có log chi tiết).
+- App đồng hồ **chưa từng được biên dịch**: chưa có lỗi code nào được thấy.
+
+Kiểm tra tĩnh `project.pbxproj` (sinh tay): ngoặc cân bằng, 71 đối tượng, mọi UUID được tham chiếu đều có định nghĩa. Không thấy lỗi cấu trúc, nên nghi máy chạy (thiếu SDK watchOS hoặc dịch vụ simulator đứng) chưa loại trừ được file project.
+
+Workflow bản mới (chưa push khi viết dòng này): giới hạn thời gian từng bước, bước "Chẩn đoán máy" (SDK, runtime simulator, dung lượng), build bằng project sinh tay rồi build bằng project sinh từ `project.yml` (XcodeGen) để so sánh, in `BUILD SUCCEEDED/FAILED`, lưu log `test.log`, `build.log`, `build-xcodegen.log`.
+
+Việc tiếp theo: push workflow mới, đọc bước "Chẩn đoán máy" và hai bước build trong run #5. Nếu cả hai build đều treo, thử `xcodebuild -downloadPlatform watchOS` hoặc đổi sang `macos-26` vào giờ ít người dùng. Chưa sửa code app khi chưa có log biên dịch. Không bắt đầu Đợt 2 trước khi CI xanh.
+
+Lưu ý quy trình: `device_commit_files` không được ghi `.github/workflows/build.yml` (file được bảo vệ), nên người dùng tự chép file này.
