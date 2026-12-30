@@ -22,8 +22,6 @@ jobs:
   uitest:
     strategy:
       fail-fast: false
-      # Chạy lần lượt: GitHub hay không cấp được máy macOS arm64 thứ hai cùng lúc.
-      max-parallel: 1
       matrix:
         include:
           - device: phone
@@ -39,9 +37,10 @@ jobs:
             app: VietNavWatch.app
             bundle: com.example.VietNav.watchkitapp
     name: uitest-${{ matrix.device }}
-    # Máy arm64: trên máy Intel Simulator chậm tới mức 3 test không xong trong 35 phút.
-    runs-on: macos-26
-    timeout-minutes: 90
+    # Máy Intel: chậm (vài phút mỗi test) nhưng được cấp ổn định. Máy arm64 (macos-26) nhanh hơn nhiều
+    # nhưng GitHub nhiều lần không cấp máy ("job was not acquired by Runner"), giống build.yml.
+    runs-on: macos-26-intel
+    timeout-minutes: 120
     env:
       OUT: out/${{ matrix.device }}
     steps:
@@ -104,13 +103,13 @@ jobs:
           xcrun simctl location "$SIM" set 10.7769,106.7009 || true
 
       - name: Chạy test
-        timeout-minutes: 40
+        timeout-minutes: 60
         run: |
           set -o pipefail
           xcodebuild test-without-building -project VietNavPhone.xcodeproj -scheme ${{ matrix.scheme }} \
             -destination "id=$SIM" -derivedDataPath dd -resultBundlePath "$OUT/result.xcresult" \
             -parallel-testing-enabled NO \
-            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 2>&1 | tee -a "$OUT/test.log"
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 2>&1 | tee -a "$OUT/test.log"
 
       - name: Tóm tắt kết quả và lấy ảnh chụp
         if: always()
