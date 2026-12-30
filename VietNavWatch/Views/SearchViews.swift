@@ -127,6 +127,7 @@ struct SearchView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(destination: SettingsView()) { Image(systemName: "gearshape") }
+                    .accessibilityLabel(tr("Cài đặt", "Settings"))
             }
         }
         .onAppear {

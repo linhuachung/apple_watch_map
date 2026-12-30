@@ -1,0 +1,49 @@
+# Thêm test giao diện (XCUITest) vào dự án của project.ios.yml. Chỉ workflow uitest.yml dùng.
+# Chạy trên macOS: xcodegen generate --spec project.uitests.yml  ->  VietNavPhone.xcodeproj, scheme PhoneUITests / WatchUITests.
+include:
+  - project.ios.yml
+targets:
+  VietNavPhoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests/Phone
+      - path: UITests/Shared
+    dependencies:
+      - target: VietNavPhone
+    settings:
+      base:
+        TEST_TARGET_NAME: VietNavPhone
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.VietNav.uitests
+  VietNavWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources:
+      - path: UITests/Watch
+      - path: UITests/Shared
+    dependencies:
+      - target: VietNavWatch
+    settings:
+      base:
+        TEST_TARGET_NAME: VietNavWatch
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.VietNav.watchuitests
+        TARGETED_DEVICE_FAMILY: "4"
+schemes:
+  PhoneUITests:
+    build:
+      targets:
+        VietNavPhone: all
+        VietNavPhoneUITests: [test]
+    test:
+      targets:
+        - VietNavPhoneUITests
+  WatchUITests:
+    build:
+      targets:
+        VietNavWatch: all
+        VietNavWatchUITests: [test]
+    test:
+      targets:
+        - VietNavWatchUITests
