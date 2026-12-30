@@ -18,9 +18,30 @@ permissions:
   contents: read
 
 jobs:
+  # Mỗi thiết bị một job: giới hạn thời gian và kết quả riêng, cái này hỏng không che cái kia.
   uitest:
-    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: phone
+            scheme: PhoneUITests
+            simulator: iPhone
+            family: iOS
+            app: VietNavPhone.app
+            bundle: com.example.VietNav
+          - device: watch
+            scheme: WatchUITests
+            simulator: Apple Watch
+            family: watchOS
+            app: VietNavWatch.app
+            bundle: com.example.VietNav.watchkitapp
+    name: uitest-${{ matrix.device }}
+    # Máy arm64: trên máy Intel Simulator chậm tới mức 3 test không xong trong 35 phút.
+    runs-on: macos-26
     timeout-minutes: 90
+    env:
+      OUT: out/${{ matrix.device }}
     steps:
       - uses: actions/checkout@v4
 
@@ -36,8 +57,8 @@ jobs:
         timeout-minutes: 5
         run: xcodegen generate --spec project.uitests.yml
 
-      - name: Chọn Simulator
-        timeout-minutes: 10
+      - name: Chọn và khởi động Simulator
+        timeout-minutes: 20
         run: |
           set -e
           cat > "$RUNNER_TEMP/pick.py" <<'PY'
@@ -55,81 +76,57 @@ jobs:
           sys.exit(1)
           PY
           xcrun simctl list runtimes
-          LIST=$(xcrun simctl list devices available --json)
-          PHONE=$(echo "$LIST" | python3 "$RUNNER_TEMP/pick.py" "iPhone" "iOS") || { echo "::error::Không có Simulator iPhone"; exit 1; }
-          WATCH=$(echo "$LIST" | python3 "$RUNNER_TEMP/pick.py" "Apple Watch" "watchOS") || { echo "::error::Không có Simulator Apple Watch"; exit 1; }
-          echo "PHONE=$PHONE" >> "$GITHUB_ENV"
-          echo "WATCH=$WATCH" >> "$GITHUB_ENV"
-          echo "::notice title=uitest::iPhone $(xcrun simctl list devices | grep "$PHONE" | xargs) / đồng hồ $(xcrun simctl list devices | grep "$WATCH" | xargs)"
+          SIM=$(xcrun simctl list devices available --json | python3 "$RUNNER_TEMP/pick.py" "${{ matrix.simulator }}" "${{ matrix.family }}") \
+            || { echo "::error::Không có Simulator ${{ matrix.simulator }}"; exit 1; }
+          echo "SIM=$SIM" >> "$GITHUB_ENV"
+          echo "::notice title=uitest-${{ matrix.device }}::$(xcrun simctl list devices | grep "$SIM" | xargs)"
+          START=$SECONDS
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          echo "::notice title=uitest-${{ matrix.device }}::khởi động Simulator mất $((SECONDS - START)) giây"
 
-      - name: Test app iPhone
-        id: phone
-        timeout-minutes: 35
-        continue-on-error: true
+      - name: Build
+        id: build
+        timeout-minutes: 30
         run: |
-          mkdir -p out/phone
-          xcrun simctl boot "$PHONE" || true
-          xcrun simctl bootstatus "$PHONE" -b
+          mkdir -p "$OUT"
           set -o pipefail
-          xcodebuild build-for-testing -project VietNavPhone.xcodeproj -scheme PhoneUITests \
-            -destination "id=$PHONE" -derivedDataPath dd-phone 2>&1 | tee out/phone/test.log
+          START=$SECONDS
+          xcodebuild build-for-testing -project VietNavPhone.xcodeproj -scheme ${{ matrix.scheme }} \
+            -destination "id=$SIM" -derivedDataPath dd 2>&1 | tee "$OUT/test.log"
+          echo "::notice title=uitest-${{ matrix.device }}::build mất $((SECONDS - START)) giây"
           # Cài trước rồi cấp quyền vị trí, để hộp thoại xin quyền không chắn test.
-          APP=$(find dd-phone/Build/Products -maxdepth 2 -name VietNavPhone.app | head -1)
-          xcrun simctl install "$PHONE" "$APP"
-          xcrun simctl privacy "$PHONE" grant location com.example.VietNav || true
-          xcrun simctl location "$PHONE" set 10.7769,106.7009 || true
-          xcodebuild test-without-building -project VietNavPhone.xcodeproj -scheme PhoneUITests \
-            -destination "id=$PHONE" -derivedDataPath dd-phone -resultBundlePath out/phone/result.xcresult \
-            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 2>&1 | tee -a out/phone/test.log
+          APP=$(find dd/Build/Products -maxdepth 2 -name "${{ matrix.app }}" | head -1)
+          xcrun simctl install "$SIM" "$APP"
+          xcrun simctl privacy "$SIM" grant location ${{ matrix.bundle }} || true
+          xcrun simctl location "$SIM" set 10.7769,106.7009 || true
 
-      - name: Test app đồng hồ
-        id: watch
-        if: always()
+      - name: Chạy test
         timeout-minutes: 40
-        continue-on-error: true
         run: |
-          mkdir -p out/watch
-          xcrun simctl shutdown "$PHONE" || true
-          xcrun simctl boot "$WATCH" || true
-          xcrun simctl bootstatus "$WATCH" -b
           set -o pipefail
-          xcodebuild build-for-testing -project VietNavPhone.xcodeproj -scheme WatchUITests \
-            -destination "id=$WATCH" -derivedDataPath dd-watch 2>&1 | tee out/watch/test.log
-          APP=$(find dd-watch/Build/Products -maxdepth 2 -name VietNavWatch.app | head -1)
-          xcrun simctl install "$WATCH" "$APP"
-          xcrun simctl privacy "$WATCH" grant location com.example.VietNav.watchkitapp || true
-          xcrun simctl location "$WATCH" set 10.7769,106.7009 || true
-          xcodebuild test-without-building -project VietNavPhone.xcodeproj -scheme WatchUITests \
-            -destination "id=$WATCH" -derivedDataPath dd-watch -resultBundlePath out/watch/result.xcresult \
-            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 2>&1 | tee -a out/watch/test.log
+          xcodebuild test-without-building -project VietNavPhone.xcodeproj -scheme ${{ matrix.scheme }} \
+            -destination "id=$SIM" -derivedDataPath dd -resultBundlePath "$OUT/result.xcresult" \
+            -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 600 2>&1 | tee -a "$OUT/test.log"
 
       - name: Tóm tắt kết quả và lấy ảnh chụp
         if: always()
         timeout-minutes: 10
         run: |
-          for NAME in phone watch; do
-            [ -d "out/$NAME" ] || continue
-            if [ -d "out/$NAME/result.xcresult" ]; then
-              xcrun xcresulttool get test-results summary --path "out/$NAME/result.xcresult" > "out/$NAME/summary.json" || true
-              xcrun xcresulttool export attachments --path "out/$NAME/result.xcresult" --output-path "out/$NAME/shots" || true
-            fi
-            python3 tools/uitest_report.py "$NAME" "out/$NAME"
-          done
+          mkdir -p "$OUT"
+          if [ -d "$OUT/result.xcresult" ]; then
+            xcrun xcresulttool get test-results summary --path "$OUT/result.xcresult" > "$OUT/summary.json" || true
+            xcrun xcresulttool export attachments --path "$OUT/result.xcresult" --output-path "$OUT/shots" || true
+          fi
+          python3 tools/uitest_report.py "${{ matrix.device }}" "$OUT"
 
       - name: Lưu ảnh chụp và log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: uitest-screenshots
+          name: uitest-${{ matrix.device }}
           path: |
             out/*/shots
             out/*/test.log
             out/*/summary.json
-
-      - name: Kết luận
-        if: always()
-        run: |
-          echo "iPhone: ${{ steps.phone.outcome }}"
-          echo "Đồng hồ: ${{ steps.watch.outcome }}"
-          test "${{ steps.phone.outcome }}" = "success"
-          test "${{ steps.watch.outcome }}" = "success"
