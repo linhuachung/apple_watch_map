@@ -244,3 +244,11 @@ Chuỗi hiển thị mới trong app đồng hồ phải viết bằng `tr("ti�
 Chưa làm vì thiếu thứ bên ngoài: dữ liệu camera và tốc độ tốt hơn (cần nguồn có giấy phép), cảnh báo cộng đồng (cần máy chủ, kiểm duyệt, tuân thủ quy định dữ liệu cá nhân).
 
 Cần thử trên đồng hồ thật: rung khi hạ cổ tay, giọng vi-VN và en-US, gửi điểm từ iPhone, nút "Đi tiếp" sau khi đến nơi, chữ tiếng Anh có bị cắt trên màn nhỏ không.
+
+## Cập nhật 30/12/2026 (sửa lỗi đợt 1B)
+
+Commit `57ed42e`, CI run #12 xanh (swift test, build đồng hồ, archive `.ipa` bản 12). **Chưa chạy trên máy thật.**
+
+- Đã sửa: tính lại đường khi GPS về; iPhone báo thiếu dữ liệu cảnh báo; mất GPS có rung; lệch tuyến thì tạm ngừng cảnh báo; giọng bận thì rung; thẻ OSM ghi "Từ OSM, chưa đối chiếu" (vẫn đọc to); link `/dir` tới tên địa điểm; đến nơi thì iPhone tự khóa; số bản dựng ở mục Giới thiệu; luật tải về không tự nhận "đã xác minh".
+- Chỉ có test tự động cho: link `/dir`, nhãn nguồn, cờ xác minh của file tải về. Phần còn lại mới biên dịch được.
+- Thử đầu tiên trên đồng hồ: hạ cổ tay xem còn rung không.
