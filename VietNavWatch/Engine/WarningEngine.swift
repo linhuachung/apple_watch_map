@@ -17,6 +17,8 @@ final class WarningEngine: ObservableObject {
     @Published private(set) var osmDataTime: Date?
     /// Số đoạn có hạn chế theo giờ tìm thấy trên tuyến, để hiện cho người dùng biết tính năng đang hoạt động.
     @Published private(set) var restrictionCount = 0
+    /// Đang lệch tuyến: cảnh báo tạm ngừng, vì mọi khoảng cách đều tính theo đường cũ.
+    @Published private(set) var suspended = false
 
     private let settings: AppSettings
     private let voice: VoiceGuide
@@ -164,7 +166,19 @@ final class WarningEngine: ObservableObject {
         if dataStatus != status { dataStatus = status }
     }
 
+    /// Xe rời tuyến: gỡ biển giới hạn, banner và trạng thái quá tốc độ để không hiện số liệu đứng yên.
+    /// Lần `update` kế tiếp (đã về tuyến) hoặc `start` (có đường mới) sẽ bật lại.
+    func suspend() {
+        guard !suspended else { return }
+        suspended = true
+        currentLimit = nil
+        speeding = false
+        banner = nil
+        upcoming = []
+    }
+
     func stop() {
+        suspended = false
         loadTask?.cancel()
         loadTask = nil
         generation += 1
@@ -214,6 +228,7 @@ final class WarningEngine: ObservableObject {
 
     func update(along: Double, speedKmh: Double) {
         currentAlong = along
+        if suspended { suspended = false }
 
         // Giới hạn tốc độ hiện tại và cảnh báo quá tốc độ.
         let zone = zones.first { along >= $0.start && along < $0.end }
@@ -252,7 +267,13 @@ final class WarningEngine: ObservableObject {
                                             limit: h.hazard.limit, severity: .warning))
             if !alerted.contains(h.id) {
                 // Chỉ đánh dấu đã báo khi thật sự đã đọc; nếu lời rẽ đang đọc thì thử lại giây sau (còn xa hơn 30 m).
-                if announce(h.hazard, distance: d) || d <= 30 { alerted.insert(h.id) }
+                if announce(h.hazard, distance: d) {
+                    alerted.insert(h.id)
+                } else if d <= 30 {
+                    // Hết thời gian chờ để đọc: ít nhất phải rung, không được bỏ im.
+                    voice.haptic(.warning)
+                    alerted.insert(h.id)
+                }
             }
         }
         if let r = evaluateRestrictions(along: along) { candidates.append(r) }
@@ -299,7 +320,7 @@ final class WarningEngine: ObservableObject {
             if r.endAlong < along - 10 { continue }
             let d = max(0, r.startAlong - along)
             if d > restrictionLookahead { break }
-            if !r.verified && !settings.showUnverified { continue }
+            if !r.alertsByDefault && !settings.showUnverified { continue }
             if r.kind == .noParking && d > 150 { continue }
 
             // Có hiệu lực hay không là tính theo lúc xe tới đoạn đó, và cả trong lúc xe đi qua đoạn
@@ -331,17 +352,19 @@ final class WarningEngine: ObservableObject {
         // Ghi "đến HH:mm" của khung đang cấm (không liệt kê cả ba khung giờ); chưa xác minh thì có dấu "?" và viền nét đứt.
         let detail = r.schedule.activeEnd(at: when).map { tr("đến \($0)", "until \($0)") } ?? r.schedule.summary
 
-        let severity: WarningSeverity = r.kind == .noParking ? .info : (r.verified ? .danger : .warning)
+        let severity: WarningSeverity = r.kind == .noParking ? .info : (r.alertsByDefault ? .danger : .warning)
 
         if r.kind != .noParking, !alertedRestrictions.contains(r.id), d <= restrictionLookahead {
-            if r.verified || settings.speakUnverified {
+            if r.alertsByDefault || settings.speakUnverified {
                 let who = r.kind == .oneWay ? tr("đường một chiều theo giờ", "timed one-way street") : tr("cấm \(vehicleTitle) theo giờ", "\(vehicleTitle)s banned at this time")
                 let until = r.schedule.activeEnd(at: when).map { tr("đến \($0)", "until \($0)") } ?? r.schedule.summary
                 // Lời nói đang bận thì thử lại giây sau, trừ khi đã sát đoạn cấm.
-                if voice.speakAlert(tr("Phía trước \(Fmt.spokenDistance(d)), \(who), \(until)", "In \(Fmt.spokenDistance(d)), \(who), \(until)"), important: r.verified) {
+                if voice.speakAlert(tr("Phía trước \(Fmt.spokenDistance(d)), \(who), \(until)", "In \(Fmt.spokenDistance(d)), \(who), \(until)"), important: r.alertsByDefault) {
                     alertedRestrictions.insert(r.id)
                     voice.haptic(.warning)
                 } else if d <= 30 {
+                    // Giọng vẫn bận khi đã sát đoạn cấm: rung thay cho lời nói.
+                    voice.haptic(.warning)
                     alertedRestrictions.insert(r.id)
                 }
             } else {
@@ -349,6 +372,7 @@ final class WarningEngine: ObservableObject {
             }
         }
         return WarningBanner(id: "r\(r.id)", hazardKind: nil, restrictionKind: r.kind, title: title,
-                             detail: detail, distance: d, limit: nil, severity: severity)
+                             detail: detail, distance: d, limit: nil, severity: severity,
+                             sourceNote: r.source == .osm ? tr("Từ OSM, chưa đối chiếu", "From OSM, not checked") : nil)
     }
 }

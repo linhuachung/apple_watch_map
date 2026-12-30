@@ -85,10 +85,16 @@ enum SharedMapLink {
         for key in ["q", "query", "destination", "daddr", "ll", "coordinate"] {
             if let v = value(key), let c = coordinate(v) { return .place(makePlace(name, c)) }
         }
-        // 3. Tâm bản đồ hoặc đoạn đường dẫn dạng toạ độ. Link chỉ đường thì đoạn toạ độ cuối là điểm đến.
-        if segments.contains("dir") {
-            if let c = segments.reversed().lazy.compactMap(coordinate).first { return .place(makePlace(nil, c)) }
+        // 3. Link chỉ đường: chặng cuối sau "dir" là điểm đến, dù là toạ độ hay tên.
+        // Không được lấy "toạ độ cuối cùng tìm thấy": khi điểm đến là tên thì đó chính là điểm xuất phát.
+        if let i = segments.firstIndex(of: "dir") {
+            let stops = segments[(i + 1)...].filter { !$0.hasPrefix("@") && !$0.hasPrefix("data=") && !$0.hasPrefix("am=") }
+            if let last = stops.last {
+                if let c = coordinate(last) { return .place(makePlace(nil, c)) }
+                return .query(last.replacingOccurrences(of: "+", with: " "))
+            }
         }
+        // 4. Tâm bản đồ hoặc đoạn đường dẫn dạng toạ độ.
         for s in segments {
             if s.hasPrefix("@"), let c = coordinate(String(s.dropFirst())) { return .place(makePlace(name, c)) }
             if let c = coordinate(s) { return .place(makePlace(name, c)) }

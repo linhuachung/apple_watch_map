@@ -151,6 +151,7 @@ final class NavigationEngine: ObservableObject {
             // Lệch tuyến: đợi vài lần đo liên tiếp rồi tính lại đường.
             offRouteCount += 1
             if offRouteCount == 2, notice == nil { notice = tr("Lệch tuyến", "Off route"); offRouteNotice = true }
+            if offRouteCount >= 2 { warnings.suspend() }
             snapped = loc.coordinate
             if loc.course >= 0, loc.speed > 1.5 { heading = loc.course }
             if offRouteCount >= 4 { reroute(from: loc) }

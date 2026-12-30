@@ -26,7 +26,7 @@ struct RestrictionRule: Codable, Identifiable, Hashable {
     let sourceTitle: String?
     let sourceURL: String?
     /// Chỉ true khi đã đối chiếu với văn bản gốc còn hiệu lực.
-    let verified: Bool
+    var verified: Bool
     let effectiveFrom: String?   // yyyy-MM-dd
     let expires: String?         // yyyy-MM-dd
 
@@ -59,14 +59,31 @@ struct ZoneNote: Codable, Identifiable, Hashable {
     let text: String
     let sourceTitle: String?
     let sourceURL: String?
-    let verified: Bool
+    var verified: Bool
 }
 
 struct RuleFile: Codable {
     let version: Int
     let updated: String
-    let rules: [RestrictionRule]
-    let zones: [ZoneNote]?
+    var rules: [RestrictionRule]
+    var zones: [ZoneNote]?
+
+    /// File tải qua mạng (và bản cache của nó) chưa được ký, nên không tự nhận được là "đã xác minh".
+    /// Chỉ giữ cờ cho mục giống hệt một mục đã xác minh trong bản gói kèm app.
+    func trusting(onlyFrom bundled: RuleFile?) -> RuleFile {
+        var f = self
+        f.rules = rules.map { item in
+            var r = item
+            if r.verified, bundled?.rules.contains(r) != true { r.verified = false }
+            return r
+        }
+        f.zones = zones?.map { item in
+            var z = item
+            if z.verified, bundled?.zones?.contains(z) != true { z.verified = false }
+            return z
+        }
+        return f
+    }
 }
 
 // MARK: - Chuẩn hóa tên đường
@@ -128,11 +145,19 @@ final class RuleStore: ObservableObject {
             if let b = best, (b.version, b.updated) >= (f.version, f.updated) { return }
             best = f
         }
-        if let data = try? Data(contentsOf: cacheURL), let f = try? dec.decode(RuleFile.self, from: data) { consider(f) }
-        if let url = Bundle.main.url(forResource: "restrictions", withExtension: "json"),
-           let data = try? Data(contentsOf: url), let f = try? dec.decode(RuleFile.self, from: data) { consider(f) }
+        if let data = try? Data(contentsOf: cacheURL), let f = try? dec.decode(RuleFile.self, from: data) {
+            consider(f.trusting(onlyFrom: bundledFile))
+        }
+        if let f = bundledFile { consider(f) }
         if let best { apply(best) }
     }
+
+    /// Bản luật gói trong app: đi cùng bản dựng nên được tin theo đúng cờ ghi trong file.
+    private let bundledFile: RuleFile? = {
+        guard let url = Bundle.main.url(forResource: "restrictions", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(RuleFile.self, from: data)
+    }()
 
     /// Tải bản luật mới nhất. Chỉ nhận nếu giải mã được và có ít nhất một luật, tránh ghi đè bằng file hỏng.
     func refresh(urlString: String, force: Bool = false) async {
@@ -148,7 +173,7 @@ final class RuleStore: ObservableObject {
             req.timeoutInterval = 20
             let (data, resp) = try await URLSession.shared.data(for: req)
             guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-            let f = try JSONDecoder().decode(RuleFile.self, from: data)
+            let f = try JSONDecoder().decode(RuleFile.self, from: data).trusting(onlyFrom: bundledFile)
             guard !f.rules.isEmpty else { throw URLError(.cannotParseResponse) }
             // Không lùi về bản cũ hơn bản đang dùng.
             guard (f.version, f.updated) >= (currentVersion, updated) else { throw URLError(.cannotParseResponse) }

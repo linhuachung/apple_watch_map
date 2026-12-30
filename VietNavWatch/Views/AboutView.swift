@@ -10,7 +10,7 @@ struct AboutView: View {
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(.orange)
                 Text(tr("Cảnh báo camera và giờ cấm chỉ để hỗ trợ tuân thủ luật. Dữ liệu có thể thiếu hoặc sai; luôn theo biển báo thực tế và hiệu lệnh của người điều khiển giao thông.", "Camera and time-ban alerts only help you follow the law. Data may be missing or wrong; always obey road signs and traffic officers."))
                     .font(.system(size: 12))
-                Text(tr("Luật có nhãn \"Chưa xác minh\" chưa được đối chiếu với văn bản gốc còn hiệu lực. Không có cảnh báo không có nghĩa là đường không cấm.", "Rules marked \"Unverified\" have not been checked against the official text in force. No alert does not mean no ban."))
+                Text(tr("Luật có nhãn \"Chưa xác minh\" hoặc \"Từ OSM, chưa đối chiếu\" chưa được đối chiếu với văn bản gốc còn hiệu lực. Không có cảnh báo không có nghĩa là đường không cấm.", "Rules marked \"Unverified\" or \"From OSM, not checked\" have not been checked against the official text in force. No alert does not mean no ban."))
                     .font(.system(size: 12))
                 Text(tr("Bạn tự chịu rủi ro khi dùng chỉ đường theo thời gian thực. Dữ liệu vị trí có thể không chính xác.", "You use real-time route guidance at your own risk. Location data may be inaccurate."))
                     .font(.system(size: 12, weight: .semibold))
@@ -29,7 +29,19 @@ struct AboutView: View {
                 Text(tr("Dữ liệu bản đồ © những người đóng góp OpenStreetMap, giấy phép ODbL. Đường đi và giao thông: Apple Maps. Vietmap (tùy chọn) thuộc về Vietmap.", "Map data © OpenStreetMap contributors, ODbL licence. Routes and traffic: Apple Maps. Vietmap (optional) belongs to Vietmap."))
                     .font(.system(size: 12))
             }
+
+            Section(tr("Phiên bản", "Version")) {
+                Text(buildLabel).font(.system(size: 12))
+            }
         }
         .navigationTitle(tr("Giới thiệu", "About"))
+    }
+
+    /// "1.0 (12) · abc1234": số lần chạy CI và commit, để kết quả thử gắn đúng bản dựng.
+    private var buildLabel: String {
+        func value(_ key: String) -> String { Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "" }
+        let sha = value("VNBuildSHA")
+        let base = "\(value("CFBundleShortVersionString")) (\(value("CFBundleVersion")))"
+        return sha.isEmpty ? base : "\(base) · \(sha)"
     }
 }

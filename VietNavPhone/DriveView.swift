@@ -32,9 +32,11 @@ struct DriveView: View {
         .onChange(of: nav.tick) { follow() }
         .onAppear {
             // Giữ màn hình sáng khi đang dẫn đường.
-            UIApplication.shared.isIdleTimerDisabled = true
+            UIApplication.shared.isIdleTimerDisabled = nav.state == .navigating
             follow(force: true)
         }
+        // Đến nơi thì cho màn hình tự khóa lại; "Đi tiếp" thì giữ sáng trở lại.
+        .onChange(of: nav.state) { UIApplication.shared.isIdleTimerDisabled = nav.state == .navigating }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .confirmationDialog(tr("Kết thúc dẫn đường?", "End navigation?"), isPresented: $confirmEnd, titleVisibility: .visible) {
             Button(tr("Kết thúc", "End"), role: .destructive) { nav.stop() }
@@ -89,6 +91,13 @@ struct DriveView: View {
         if nav.state == .navigating {
             if let w = warnings.banner { warningCard(w) }
             if !warnings.upcoming.isEmpty { chips }
+            // Thiếu dữ liệu cảnh báo phải nói ra, không để im lặng bị hiểu là "không có gì phía trước".
+            if warnings.suspended {
+                pill(tr("Tạm ngừng cảnh báo", "Alerts paused"), icon: "pause.circle.fill", fill: palette.warn, text: palette.warnText)
+            }
+            if !warnings.dataStatus.isEmpty {
+                pill(warnings.dataStatus, icon: "exclamationmark.triangle.fill", fill: palette.warn, text: palette.warnText)
+            }
         }
         if location.gpsLost {
             pill(tr("Mất GPS", "GPS lost"), icon: "location.slash.fill")
@@ -135,7 +144,7 @@ struct DriveView: View {
         case .warning: (fill, textColor) = w.restrictionKind != nil ? (palette.muted, .white) : (palette.warn, palette.warnText)
         case .info: (fill, textColor) = (palette.card, palette.text)
         }
-        let subtitle = [w.detail, unverified ? tr("chưa xác minh", "unverified") : nil]
+        let subtitle = [w.detail, w.sourceNote ?? (unverified ? tr("chưa xác minh", "unverified") : nil)]
             .compactMap { $0 }.joined(separator: " · ")
         return HStack(spacing: 12) {
             sign(w, size: 52, unverified: unverified)
@@ -186,12 +195,12 @@ struct DriveView: View {
         }
     }
 
-    private func pill(_ text: String, icon: String) -> some View {
-        Label(text, systemImage: icon)
+    private func pill(_ title: String, icon: String, fill: Color? = nil, text: Color = .white) -> some View {
+        Label(title, systemImage: icon)
             .font(.subheadline.bold())
             .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(Capsule().fill(palette.route))
-            .foregroundStyle(.white)
+            .background(Capsule().fill(fill ?? palette.route))
+            .foregroundStyle(text)
     }
 
     private var arrivedCard: some View {

@@ -60,6 +60,28 @@ final class RuleStoreTests: XCTestCase {
         XCTAssertEqual(bundled, data, "data/restrictions.json và Resources/restrictions.json phải giống nhau")
     }
 
+    func testDownloadedFileCannotClaimVerifiedOnItsOwn() throws {
+        func file(_ ruleID: String) throws -> RuleFile {
+            try JSONDecoder().decode(RuleFile.self, from: Data("""
+            {"version":1,"updated":"2026-01-01",
+             "rules":[{"id":"\(ruleID)","city":"X","roadNames":["A"],"vehicles":["car"],"kind":"vehicleBan",
+                       "windows":[{"days":[1],"from":"06:00","to":"08:00"}],"sourceURL":"https://example.com","verified":true}],
+             "zones":[{"id":"z-\(ruleID)","city":"X","title":"T","text":"N","verified":true}]}
+            """.utf8))
+        }
+        let bundled = try file("a")
+
+        let same = try file("a").trusting(onlyFrom: bundled)
+        XCTAssertEqual(same.rules.first?.verified, true, "giống hệt bản gói thì giữ cờ")
+        XCTAssertEqual(same.zones?.first?.verified, true)
+
+        let foreign = try file("b").trusting(onlyFrom: bundled)
+        XCTAssertEqual(foreign.rules.first?.verified, false)
+        XCTAssertEqual(foreign.zones?.first?.verified, false)
+
+        XCTAssertEqual(try file("a").trusting(onlyFrom: nil).rules.first?.verified, false)
+    }
+
     func testNationalRoadPatternHasBothSpellings() {
         let v = OverpassClient.nationalRoadVariants("QL50")
         XCTAssertTrue(v.contains("Quốc lộ 50"))

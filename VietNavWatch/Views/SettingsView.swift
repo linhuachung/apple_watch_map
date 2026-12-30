@@ -77,7 +77,7 @@ struct SettingsView: View {
                         Task { await rules.refresh(urlString: settings.rulesURL, force: true) }
                     }
                 }
-                Text(tr("Nguồn: thẻ cấm theo giờ trên OpenStreetMap và file luật tự cập nhật. Luật chưa xác minh chỉ để tham khảo, hãy luôn theo biển báo thực tế.", "Source: OpenStreetMap time-ban tags and an auto-updated rules file. Unverified rules are for reference only; always follow road signs."))
+                Text(tr("Nguồn: thẻ cấm theo giờ trên OpenStreetMap và file luật tự cập nhật. Thẻ OpenStreetMap do cộng đồng ghi, chưa đối chiếu với văn bản, vẫn được đọc to. Luật chưa xác minh trong file chỉ để tham khảo. Hãy luôn theo biển báo thực tế.", "Source: OpenStreetMap time-ban tags and an auto-updated rules file. OpenStreetMap tags are community entries, not checked against official texts, and are still spoken. Unverified rules in the file are for reference only. Always follow road signs."))
                     .font(.caption2).foregroundStyle(.secondary)
             }
 

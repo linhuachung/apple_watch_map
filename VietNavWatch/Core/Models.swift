@@ -315,9 +315,14 @@ struct RouteRestriction: Identifiable {
     let endAlong: Double
     let roadName: String?
     let source: RestrictionSource
+    /// Đã có người đối chiếu với văn bản gốc. Chỉ luật trong file mới có thể có.
     let verified: Bool
     let note: String?
     let sourceURL: String?
+
+    /// Luôn hiện và đọc to, không phụ thuộc hai công tắc "luật chưa xác minh": luật đã xác minh,
+    /// và thẻ cấm theo giờ trên OpenStreetMap (gắn đúng vào con đường đang đi, nhưng vẫn ghi rõ là chưa đối chiếu).
+    var alertsByDefault: Bool { verified || source == .osm }
 }
 
 // MARK: - Banner cảnh báo trên màn hình dẫn đường
@@ -333,9 +338,12 @@ struct WarningBanner: Equatable {
     let distance: Double
     let limit: Int?
     let severity: WarningSeverity
+    /// Ghi chú về độ tin cậy của nguồn, ví dụ "Từ OSM, chưa đối chiếu".
+    var sourceNote: String? = nil
 
     static func == (l: WarningBanner, r: WarningBanner) -> Bool {
         l.id == r.id && l.severity == r.severity && l.title == r.title && l.detail == r.detail
+            && l.sourceNote == r.sourceNote
             && Int(l.distance / 5) == Int(r.distance / 5)
     }
 }

@@ -180,6 +180,8 @@ struct RoutePreviewView: View {
     /// Khi không có GPS (từ chối quyền), người dùng chọn điểm xuất phát thủ công để vẫn xem được lộ trình.
     @State private var manualOrigin: Place?
     @State private var showingSaveOptions = false
+    /// Mã của lần tải mới nhất; kết quả của lần cũ về muộn thì bỏ.
+    @State private var loadID = UUID()
 
     /// Đổi một trong các giá trị này thì tính lại đường.
     private struct LoadKey: Hashable {
@@ -188,12 +190,14 @@ struct RoutePreviewView: View {
         let highways: Bool
         let weight: Int
         let origin: String
+        /// Chỉ ghi "đã có GPS hay chưa", không ghi toạ độ: GPS về thì tính lại một lần, đi tiếp thì không.
+        let hasFix: Bool
     }
 
     private var loadKey: LoadKey {
         LoadKey(vehicle: settings.vehicle, tolls: settings.avoidTolls,
                 highways: settings.avoidHighways, weight: settings.truckWeightKg,
-                origin: manualOrigin?.id ?? "")
+                origin: manualOrigin?.id ?? "", hasFix: location.location != nil)
     }
 
     private var canStart: Bool {
@@ -287,8 +291,8 @@ struct RoutePreviewView: View {
                     $0.appliesTo(settings.vehicle, weightKg: settings.truckWeightKg, on: Date())
                 }.count
                 Label(n == 0
-                      ? tr("Chưa có luật giờ cấm nào cho \(settings.vehicle.title.lowercased()) trong dữ liệu. Không có cảnh báo không có nghĩa là không cấm.", "No time-ban rules for \(settings.vehicle.title.lowercased()) in the data. No alert does not mean no ban.")
-                      : tr("Có \(n) luật giờ cấm trong dữ liệu (chưa phủ hết các tuyến). Không có cảnh báo không có nghĩa là không cấm.", "Time-ban rules in data: \(n) (not all roads). No alert does not mean no ban."),
+                      ? tr("File luật chưa có luật giờ cấm cho \(settings.vehicle.title.lowercased()). Thẻ cấm trên OpenStreetMap chỉ được kiểm khi dẫn đường. Không có cảnh báo không có nghĩa là không cấm.", "The rules file has no time bans for \(settings.vehicle.title.lowercased()). OpenStreetMap time-ban tags are only checked while navigating. No alert does not mean no ban.")
+                      : tr("File luật có \(n) luật giờ cấm (chưa phủ hết các tuyến); thẻ trên OpenStreetMap được kiểm thêm khi dẫn đường. Không có cảnh báo không có nghĩa là không cấm.", "Time-ban rules in the file: \(n) (not all roads); OpenStreetMap tags are also checked while navigating. No alert does not mean no ban."),
                       systemImage: "clock.badge.exclamationmark")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
@@ -362,10 +366,14 @@ struct RoutePreviewView: View {
     }
 
     private func load() async {
+        let id = UUID()
+        loadID = id
         loading = true
         errorText = nil
         routes = []
         selected = 0
+        // Chưa có vị trí thì xin ngay; khi có, `loadKey` đổi và đường được tính lại.
+        if location.location == nil { location.requestOnce() }
         // Khi chạy thử trên Simulator mà chưa có GPS, lấy trung tâm TP.HCM làm điểm xuất phát.
         let fallback = CLLocationCoordinate2D(latitude: 10.7769, longitude: 106.7009)
         guard let origin = location.location?.coordinate ?? manualOrigin?.coordinate
@@ -379,10 +387,13 @@ struct RoutePreviewView: View {
             return
         }
         do {
-            routes = try await settings.routingProvider().routes(from: origin, to: place.coordinate,
-                                                                  vehicle: settings.vehicle,
-                                                                  options: settings.routeOptions)
+            let found = try await settings.routingProvider().routes(from: origin, to: place.coordinate,
+                                                                    vehicle: settings.vehicle,
+                                                                    options: settings.routeOptions)
+            guard loadID == id else { return }
+            routes = found
         } catch {
+            guard loadID == id else { return }
             errorText = error.localizedDescription
         }
         loading = false

@@ -26,6 +26,8 @@
 	<array>
 		<string>location</string>
 	</array>
+	<key>VNBuildSHA</key>
+	<string>$(VN_BUILD_SHA)</string>
 	<key>VIETMAP_API_KEY</key>
 	<string></string>
 	<key>WKApplication</key>

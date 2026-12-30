@@ -12,6 +12,10 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
+    # CI truyền số lần chạy và mã commit đè lên; app iPhone và app đồng hồ phải cùng số.
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    VN_BUILD_SHA: ""
 targets:
   VietNavPhone:
     type: application
@@ -30,6 +34,9 @@ targets:
       path: Supporting/ios/PhoneInfo.plist
       properties:
         CFBundleDisplayName: VietNav
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        VNBuildSHA: "$(VN_BUILD_SHA)"
         UILaunchScreen: {}
         LSRequiresIPhoneOS: true
         UISupportedInterfaceOrientations:
@@ -58,6 +65,9 @@ targets:
       path: Supporting/ios/WatchInfo.plist
       properties:
         CFBundleDisplayName: VietNav
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        VNBuildSHA: "$(VN_BUILD_SHA)"
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.example.VietNav
         WKRunsIndependentlyOfCompanionApp: true

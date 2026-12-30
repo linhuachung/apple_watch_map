@@ -45,6 +45,18 @@ final class PhoneLinkTests: XCTestCase {
         XCTAssertEqual(place("https://www.google.com/maps/dir/10.1,106.1/10.9,106.9")?.lat, 10.9)
     }
 
+    /// Điểm đến là tên: không được gửi nhầm điểm xuất phát làm đích.
+    func testDirectionsToNamedPlaceBecomesQueryNotOrigin() {
+        XCTAssertEqual(SharedMapLink.parse("https://www.google.com/maps/dir/10.1,106.1/Cho+Ben+Thanh"),
+                       .query("Cho Ben Thanh"))
+        XCTAssertEqual(SharedMapLink.parse("https://www.google.com/maps/dir/10.1,106.1/Cho+Ben+Thanh/@10.7,106.6,14z"),
+                       .query("Cho Ben Thanh"))
+    }
+
+    func testDirectionsIgnoreMapCentreAfterLastStop() {
+        XCTAssertEqual(place("https://www.google.com/maps/dir/10.1,106.1/10.9,106.9/@10.5,106.5,12z")?.lat, 10.9)
+    }
+
     func testAppleMapsKeepsName() {
         let p = place("https://maps.apple.com/?ll=10.5,106.5&q=Nha+Ban")
 

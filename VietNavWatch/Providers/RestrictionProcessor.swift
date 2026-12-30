@@ -106,7 +106,7 @@ enum RestrictionProcessor {
                             kind: f.kind, schedule: f.sched,
                             startAlong: s.start, endAlong: s.end,
                             roadName: w.tags["name"],
-                            source: .osm, verified: true,
+                            source: .osm, verified: false,
                             note: f.note, sourceURL: nil))
                     }
                 }

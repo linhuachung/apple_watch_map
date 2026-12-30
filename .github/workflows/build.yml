@@ -150,6 +150,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath build/VietNav.xcarchive \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} VN_BUILD_SHA=${GITHUB_SHA:0:7} \
             2>&1 | tee ipa-build.log
 
       - name: Đóng gói .ipa
@@ -166,9 +167,18 @@ jobs:
             echo "== Info.plist của $W =="
             plutil -p "$W/Info.plist" | grep -E "CFBundleIdentifier|WKCompanionAppBundleIdentifier|WKRunsIndependentlyOfCompanionApp|WKApplication" || true
           done
+          # Cả hai app phải mang đúng số lần chạy và mã commit, để kết quả thử gắn đúng bản dựng.
+          for P in "$APP/Info.plist" "$APP"/Watch/*.app/Info.plist; do
+            N=$(plutil -extract CFBundleVersion raw "$P")
+            S=$(plutil -extract VNBuildSHA raw "$P")
+            echo "$P: bản $N, commit $S"
+            test "$N" = "${{ github.run_number }}" || { echo "::error::Sai số bản dựng trong $P: $N"; exit 1; }
+            test "$S" = "${GITHUB_SHA:0:7}" || { echo "::error::Sai mã commit trong $P: $S"; exit 1; }
+          done
+          echo "::notice title=ipa::bản ${{ github.run_number }}, commit ${GITHUB_SHA:0:7}"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry VietNav-unsigned.ipa Payload
+          zip -qry VietNav-unsigned-run${{ github.run_number }}.ipa Payload
 
       - name: Tóm tắt lỗi
         if: always()
@@ -186,5 +196,5 @@ jobs:
         with:
           name: ipa-unsigned
           path: |
-            VietNav-unsigned.ipa
+            VietNav-unsigned-run*.ipa
             ipa-build.log

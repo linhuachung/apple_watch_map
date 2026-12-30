@@ -53,6 +53,13 @@ final class AppServices: ObservableObject {
             }
             .store(in: &bag)
 
+        // Mất GPS giữa chuyến: rung một lần (theo công tắc Rung), vì người lái không nhìn màn hình.
+        location.$gpsLost
+            .removeDuplicates()
+            .filter { $0 }
+            .sink { [weak voice] _ in voice?.haptic(.warning) }
+            .store(in: &bag)
+
         // Tải bản luật mới nhất mỗi lần mở app (lỗi thì dùng bản đã lưu).
         Task { await rules.refresh(urlString: settings.rulesURL) }
 

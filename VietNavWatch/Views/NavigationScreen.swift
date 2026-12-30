@@ -35,6 +35,9 @@ struct NavigationScreen: View {
                 } else if let n = nav.notice {
                     noticeBanner(n)
                 }
+                if warnings.suspended && nav.state == .navigating {
+                    noticeBanner(tr("Tạm ngừng cảnh báo", "Alerts paused"), icon: "pause.circle.fill")
+                }
                 if nav.canUndoSwitch { undoButton }
                 Spacer(minLength: 0)
                 bottomBar
@@ -201,7 +204,8 @@ struct NavigationScreen: View {
             case .info: return palette.text
             }
         }()
-        let subtitle = [w.detail, unverified ? tr("chưa xác minh", "unverified") : nil].compactMap { $0 }.joined(separator: " · ")
+        let trustNote = w.sourceNote ?? (unverified ? tr("chưa xác minh", "unverified") : nil)
+        let subtitle = [w.detail, trustNote].compactMap { $0 }.joined(separator: " · ")
         return HStack(spacing: 8) {
             if let kind = w.hazardKind {
                 HazardSign(kind: kind, limit: w.limit, size: 34)
@@ -214,7 +218,7 @@ struct NavigationScreen: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Text(w.title).font(.system(size: 13, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75)
                 if !subtitle.isEmpty {
-                    Text(subtitle).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(subtitle).font(.system(size: 12, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.85)
                 }
             }
             Spacer(minLength: 0)
@@ -223,7 +227,7 @@ struct NavigationScreen: View {
         .background(bannerBackground(fill, dashed: unverified))
         .foregroundStyle(dimmed ? Color.white : textColor)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(Fmt.distance(w.distance)), \(w.title), \(w.detail ?? "")\(unverified ? tr(", chưa xác minh", ", unverified") : "")")
+        .accessibilityLabel("\(Fmt.distance(w.distance)), \(w.title), \(subtitle)")
     }
 
     /// Đang ở trong đoạn cấm theo giờ: thu thành chip "đến HH:mm" để banner trên cùng vẫn là lời rẽ.

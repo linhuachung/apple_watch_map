@@ -22,6 +22,8 @@ final class RestrictionProcessorTests: XCTestCase {
         let r = try XCTUnwrap(out.first)
         XCTAssertEqual(r.kind, .vehicleBan)
         XCTAssertEqual(r.source, .osm)
+        XCTAssertFalse(r.verified, "thẻ OSM chưa ai đối chiếu với văn bản")
+        XCTAssertTrue(r.alertsByDefault, "vẫn phải hiện và đọc to")
         XCTAssertEqual(r.startAlong, 0, accuracy: 40)
         XCTAssertEqual(r.endAlong, northPath().length, accuracy: 40)
         XCTAssertTrue(r.schedule.isActive(at: at(monday, 7)))
@@ -75,6 +77,7 @@ final class RestrictionProcessorTests: XCTestCase {
         XCTAssertEqual(out.count, 1)
         XCTAssertEqual(out.first?.source, .rules)
         XCTAssertEqual(out.first?.verified, false)
+        XCTAssertEqual(out.first?.alertsByDefault, false, "luật chưa xác minh trong file theo công tắc Cài đặt")
         XCTAssertTrue(run([way], vehicle: .truck, weight: 2500, rules: [rule]).isEmpty, "dưới ngưỡng tải trọng")
         XCTAssertTrue(run([way], vehicle: .car, weight: 5000, rules: [rule]).isEmpty)
     }

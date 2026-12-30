@@ -22,7 +22,7 @@ Từ 29/12/2026, app iPhone tự dẫn đường (bản đồ, chỉ rẽ, giọ
 - Nên dùng **Apple ID phụ** chỉ để thử, không dùng Apple ID chính: bạn nhập mật khẩu vào công cụ của bên thứ ba.
 
 ## Các bước thử
-1. Trên GitHub: tab Actions > "Build watchOS app" > chọn lần chạy xanh mới nhất (mỗi lần push đều chạy). Job `ipa` tạo `VietNav-unsigned.ipa` trong mục Artifacts (`ipa-unsigned`).
+1. Trên GitHub: tab Actions > "Build watchOS app" > chọn lần chạy xanh mới nhất (mỗi lần push đều chạy). Job `ipa` tạo `VietNav-unsigned-run<số>.ipa` trong mục Artifacts (`ipa-unsigned`). Số bản và mã commit xem trong app ở Cài đặt > Quyền riêng tư và ghi công > Phiên bản; ghi lại khi báo kết quả thử.
 2. Tải Artifact về: GitHub bọc trong file .zip, giải nén ra file `.ipa` trước khi dùng.
 3. Windows: cài iTunes và iCloud bản tải từ trang Apple (không dùng bản Microsoft Store), cài Sideloadly.
 4. iPhone: bật Chế độ nhà phát triển (Cài đặt > Quyền riêng tư & Bảo mật), khởi động lại.
