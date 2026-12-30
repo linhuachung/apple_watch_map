@@ -86,7 +86,7 @@ struct OverpassClient {
                 req.cachePolicy = .reloadIgnoringLocalCacheData   // luôn lấy dữ liệu mới nhất, không dùng bản cũ trong cache
                 req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
                 req.setValue("VietNavWatch/1.0 (watchOS navigation app)", forHTTPHeaderField: "User-Agent")
-                let (data, resp) = try await URLSession.shared.data(for: req)
+                let (data, resp) = try await PrivateSession.shared.data(for: req)
                 if let http = resp as? HTTPURLResponse, http.statusCode != 200 {
                     lastError = URLError(.badServerResponse)
                     continue

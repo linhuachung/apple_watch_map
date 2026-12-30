@@ -17,6 +17,19 @@ final class PhoneLinkTests: XCTestCase {
         XCTAssertEqual(decoded.sentAt, sent)
     }
 
+    /// Xóa lịch sử trên iPhone ghi đè điểm đến gửi gần nhất bằng một ngữ cảnh "đã xóa": đồng hồ không coi nó là điểm đến.
+    func testClearedMessageReplacesTheLastDestinationAndIsNeverADestination() {
+        let cleared = DestinationMessage.clearedMessage(at: Date(timeIntervalSince1970: 1_000_000))
+        let sent = DestinationMessage.encode(Place(name: "Chợ A", subtitle: "", lat: 10.5, lon: 106.5),
+                                             sentAt: Date(timeIntervalSince1970: 1_000_000))
+
+        XCTAssertTrue(DestinationMessage.isCleared(cleared))
+        XCTAssertNil(DestinationMessage.decode(cleared))
+        XCTAssertFalse(DestinationMessage.isCleared(sent))
+        XCTAssertNil(cleared["name"], "không mang lại tên hay tọa độ nào")
+        XCTAssertNil(cleared["lat"])
+    }
+
     func testBadMessageIsRejected() {
         XCTAssertNil(DestinationMessage.decode([:]))
         XCTAssertNil(DestinationMessage.decode(["v": 1, "name": "X", "lat": 200.0, "lon": 1.0, "sentAt": 1.0]))
@@ -71,6 +84,24 @@ final class PhoneLinkTests: XCTestCase {
     func testTextBeforeLinkAndGeoScheme() {
         XCTAssertEqual(place("Nhà bạn https://maps.google.com/?q=10.1,106.2")?.lat, 10.1)
         XCTAssertEqual(place("geo:10.4,106.4?z=17")?.lon, 106.4)
+    }
+
+    /// Địa chỉ có dấu "/" (số nhà "123/4") được mã hóa thành %2F: không được cắt thành hai đoạn đường dẫn.
+    func testEncodedSlashStaysInsideOneSegment() {
+        XCTAssertEqual(SharedMapLink.parse("https://www.google.com/maps/dir/10.1,106.1/123%2F4+Le+Loi"),
+                       .query("123/4 Le Loi"))
+        XCTAssertEqual(SharedMapLink.parse("https://www.google.com/maps/dir/10.1,106.1/123%2F4+Le+Loi/@10.7,106.6,14z"),
+                       .query("123/4 Le Loi"))
+
+        let p = place("https://www.google.com/maps/place/123%2F4+Le+Loi/@10.7,106.6,17z/data=!3d10.7725!4d106.6980")
+        XCTAssertEqual(p?.name, "123/4 Le Loi")
+        XCTAssertEqual(p?.lat, 10.7725)
+    }
+
+    /// Mã hóa phần trăm của chữ có dấu vẫn được giải mã sau khi tách đoạn.
+    func testPercentEncodedVietnameseNameIsDecoded() {
+        XCTAssertEqual(SharedMapLink.parse("https://www.google.com/maps/dir/10.1,106.1/Ch%E1%BB%A3+B%E1%BA%BFn+Th%C3%A0nh"),
+                       .query("Chợ Bến Thành"))
     }
 
     func testShortAndForeignLinks() throws {

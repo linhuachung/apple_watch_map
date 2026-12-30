@@ -20,7 +20,7 @@ struct AboutView: View {
             }
 
             Section(tr("Quyền riêng tư", "Privacy")) {
-                Text(tr("Vị trí của bạn chỉ dùng trong lúc dẫn đường và không được lưu trên máy chủ nào của VietNav. Để lấy đường và biển báo, tọa độ dọc tuyến được gửi tới: Apple Maps (đường, giao thông), OpenStreetMap Overpass (camera, biển báo, giờ cấm), Nominatim (tìm địa điểm) và Vietmap nếu bạn bật. Cài đặt, địa điểm đã lưu và gần đây chỉ nằm trên máy của bạn. Link rút gọn bạn dán trên iPhone được mở tại Google.", "Your location is used only for navigation and is not stored on any VietNav server. To get routes and signs, coordinates along the route are sent to: Apple Maps (roads, traffic), OpenStreetMap Overpass (cameras, signs, time bans), Nominatim (place search) and Vietmap if you turn it on. Settings, saved and recent places stay on your device. Short links you paste on iPhone are opened at Google."))
+                Text(tr("VietNav không có máy chủ riêng và không có tài khoản. Để lấy đường và biển báo, app gửi dữ liệu tới bên thứ ba: Apple Maps (điểm đi, điểm đến, chữ bạn tìm, vùng bản đồ), OpenStreetMap Overpass (các điểm dọc cả tuyến khi dẫn đường), Nominatim (chữ bạn tìm, chỉ khi Apple Maps không có kết quả) và Vietmap nếu bạn bật (điểm đi, điểm đến). Link Google Maps rút gọn bạn dán trên iPhone được mở tại Google. Cài đặt, nơi đã lưu và gần đây chỉ nằm trên máy của bạn; xóa bằng \"Xóa lịch sử và nơi đã lưu\" trong Cài đặt. Nhật ký chẩn đoán mặc định tắt và không ghi tọa độ, địa chỉ hay chữ bạn tìm.", "VietNav has no server of its own and no accounts. To get routes and signs, the app sends data to third parties: Apple Maps (start, destination, what you search, map area), OpenStreetMap Overpass (points along the whole route while navigating), Nominatim (what you search, only when Apple Maps has no result) and Vietmap if you turn it on (start, destination). Short Google Maps links you paste on iPhone are opened at Google. Settings, saved and recent places stay on your device; delete them with \"Delete history and saved places\" in Settings. The diagnostic log is off by default and never records coordinates, addresses or search text."))
                     .font(.system(size: 12))
                 Text(AppSettings.privacyURL).font(.system(size: 11)).foregroundStyle(.secondary)
             }
@@ -31,14 +31,14 @@ struct AboutView: View {
             }
 
             Section(tr("Phiên bản", "Version")) {
-                Text(buildLabel).font(.system(size: 12))
+                Text(Self.buildLabel).font(.system(size: 12))
             }
         }
         .navigationTitle(tr("Giới thiệu", "About"))
     }
 
     /// "1.0 (12) · abc1234": số lần chạy CI và commit, để kết quả thử gắn đúng bản dựng.
-    private var buildLabel: String {
+    static var buildLabel: String {
         func value(_ key: String) -> String { Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "" }
         let sha = value("VNBuildSHA")
         let base = "\(value("CFBundleShortVersionString")) (\(value("CFBundleVersion")))"

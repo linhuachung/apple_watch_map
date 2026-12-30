@@ -25,10 +25,10 @@ final class RuleStoreTests: XCTestCase {
          "effectiveFrom":"2020-05-09","expires":null}
         """)
         let now = vn(2026, 12, 23, 10)
-        XCTAssertTrue(rule.appliesTo(.truck, weightKg: 5000, on: now))
-        XCTAssertFalse(rule.appliesTo(.truck, weightKg: 2500, on: now), "dưới ngưỡng tải trọng")
-        XCTAssertFalse(rule.appliesTo(.car, weightKg: 5000, on: now))
-        XCTAssertFalse(rule.appliesTo(.truck, weightKg: 5000, on: vn(2020, 1, 1)), "chưa có hiệu lực")
+        XCTAssertTrue(rule.appliesTo(.truck, cargoKg: 5000, on: now))
+        XCTAssertFalse(rule.appliesTo(.truck, cargoKg: 2500, on: now), "dưới ngưỡng tải trọng")
+        XCTAssertFalse(rule.appliesTo(.car, cargoKg: 5000, on: now))
+        XCTAssertFalse(rule.appliesTo(.truck, cargoKg: 5000, on: vn(2020, 1, 1)), "chưa có hiệu lực")
         XCTAssertNotNil(rule.schedule)
     }
 
@@ -38,8 +38,8 @@ final class RuleStoreTests: XCTestCase {
          "windows":[{"days":[1],"from":"06:00","to":"08:00"}],"segment":null,"note":null,"sourceTitle":null,
          "sourceURL":null,"verified":true,"effectiveFrom":null,"expires":"2026-06-30"}
         """)
-        XCTAssertFalse(rule.appliesTo(.car, weightKg: 0, on: vn(2026, 12, 23)))
-        XCTAssertTrue(rule.appliesTo(.car, weightKg: 0, on: vn(2026, 6, 30)))
+        XCTAssertFalse(rule.appliesTo(.car, cargoKg: 0, on: vn(2026, 12, 23)))
+        XCTAssertTrue(rule.appliesTo(.car, cargoKg: 0, on: vn(2026, 6, 30)))
     }
 
     func testBundledRulesFileDecodesAndIsConsistent() throws {
@@ -82,6 +82,35 @@ final class RuleStoreTests: XCTestCase {
         XCTAssertEqual(try file("a").trusting(onlyFrom: nil).rules.first?.verified, false)
     }
 
+    /// Chọn giữa bản gói trong app và bản cache: chỉ bản cache mới hơn hẳn mới thắng, bằng nhau thì bản gói thắng (L3).
+    func testPickBestPrefersBundledWhenVersionAndDateAreEqual() throws {
+        func file(_ version: Int, _ updated: String, tag: String) throws -> RuleFile {
+            try JSONDecoder().decode(RuleFile.self, from: Data("""
+            {"version":\(version),"updated":"\(updated)","rules":[],"zones":[{"id":"\(tag)","city":"X","title":"T","text":"N","verified":false}]}
+            """.utf8))
+        }
+        let bundled = try file(3, "2026-06-01", tag: "bundled")
+
+        XCTAssertEqual(RuleStore.pickBest(bundled: bundled, cache: try file(3, "2026-06-01", tag: "cache"))?.zones?.first?.id,
+                       "bundled", "bằng nhau hoàn toàn: ưu tiên bản gói")
+        XCTAssertEqual(RuleStore.pickBest(bundled: bundled, cache: try file(2, "2026-12-01", tag: "cache"))?.zones?.first?.id,
+                       "bundled", "version thấp hơn thì thua dù ngày mới hơn")
+        XCTAssertEqual(RuleStore.pickBest(bundled: bundled, cache: try file(4, "2026-01-01", tag: "cache"))?.zones?.first?.id,
+                       "cache", "version cao hơn thì thắng")
+        XCTAssertEqual(RuleStore.pickBest(bundled: bundled, cache: try file(3, "2026-07-01", tag: "cache"))?.zones?.first?.id,
+                       "cache", "cùng version, ngày mới hơn thì thắng")
+        XCTAssertEqual(RuleStore.pickBest(bundled: bundled, cache: try file(3, "2026-05-01", tag: "cache"))?.zones?.first?.id,
+                       "bundled", "cùng version, ngày cũ hơn thì thua")
+    }
+
+    func testPickBestHandlesMissingFiles() throws {
+        let only = try JSONDecoder().decode(RuleFile.self, from: Data(#"{"version":1,"updated":"2026-01-01","rules":[]}"#.utf8))
+
+        XCTAssertNil(RuleStore.pickBest(bundled: nil, cache: nil))
+        XCTAssertEqual(RuleStore.pickBest(bundled: only, cache: nil)?.version, 1)
+        XCTAssertEqual(RuleStore.pickBest(bundled: nil, cache: only)?.version, 1)
+    }
+
     func testNationalRoadPatternHasBothSpellings() {
         let v = OverpassClient.nationalRoadVariants("QL50")
         XCTAssertTrue(v.contains("Quốc lộ 50"))
@@ -96,6 +125,12 @@ final class RuleStoreTests: XCTestCase {
 
     func testNationalRoadVariantsWithLetterSuffix() {
         XCTAssertTrue(OverpassClient.nationalRoadVariants("QL1A").contains("Quốc lộ 1A"))
+    }
+
+    func testSpeedShowsDashesWhenGPSIsLost() {
+        XCTAssertEqual(Fmt.speed(54.4, gpsLost: false), "54")
+        XCTAssertEqual(Fmt.speed(-3, gpsLost: false), "0")
+        XCTAssertEqual(Fmt.speed(54.4, gpsLost: true), "--", "tốc độ cuối cùng đã cũ, không được hiện như số thật")
     }
 
     func testDistanceRoundingNeverShows1000Meters() {

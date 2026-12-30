@@ -19,20 +19,22 @@ enum RestrictionProcessor {
     }
 
     /// Khóa thẻ cấm theo loại xe, từ cụ thể đến chung (OSM: khóa cụ thể hơn thì ưu tiên).
-    static func banKeys(for vehicle: VehicleType, weightKg: Int) -> [String] {
+    /// `grossKg`: tổng trọng lượng xe cả hàng, quyết định có áp thẻ `hgv` hay không (không phải tải trọng chuyên chở).
+    static func banKeys(for vehicle: VehicleType, grossKg: Int) -> [String] {
         switch vehicle {
         case .motorcycle: return ["motorcycle", "motor_vehicle", "vehicle", "access"]
         case .car: return ["motorcar", "motor_vehicle", "vehicle", "access"]
         case .truck:
             // `hgv` trong OSM là xe tải nặng (từ 3,5 t); xe nhẹ hơn chỉ chịu `goods` và các khóa chung.
-            return (weightKg >= 3500 ? ["hgv"] : []) + ["goods", "motor_vehicle", "vehicle", "access"]
+            return (grossKg >= TruckWeights.osmHeavyKg ? ["hgv"] : []) + ["goods", "motor_vehicle", "vehicle", "access"]
         }
     }
 
     static func process(elements: [OverpassElement],
                         path: RoutePath,
                         vehicle: VehicleType,
-                        weightKg: Int,
+                        cargoKg: Int,
+                        grossKg: Int,
                         rules: [RestrictionRule],
                         now: Date,
                         from: Double,
@@ -49,12 +51,13 @@ enum RestrictionProcessor {
                                minLon: g.map(\.lon).min()!, maxLon: g.map(\.lon).max()!))
         }
 
-        let applicable = rules.filter { $0.appliesTo(vehicle, weightKg: weightKg, on: now) && $0.schedule != nil }
+        // Luật trong file lọc theo tải trọng chuyên chở; thẻ OSM `hgv` lọc theo tổng trọng lượng.
+        let applicable = rules.filter { $0.appliesTo(vehicle, cargoKg: cargoKg, on: now) && $0.schedule != nil }
         var ruleNames: [(rule: RestrictionRule, names: Set<String>)] = []
         for r in applicable { ruleNames.append((r, Set(r.roadNames.map { RoadName.normalize($0) }))) }
 
         var out: [RouteRestriction] = []
-        let keys = banKeys(for: vehicle, weightKg: weightKg)
+        let keys = banKeys(for: vehicle, grossKg: grossKg)
 
         for w in ways {
             var found: [(kind: RestrictionKind, sched: Schedule, note: String?, needsDirection: Bool, value: String)] = []

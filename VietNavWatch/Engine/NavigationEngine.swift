@@ -32,8 +32,9 @@ final class NavigationEngine: ObservableObject {
     @Published private(set) var isLoadingNext = false
 
     let warnings: WarningEngine
-    private let settings: AppSettings
-    private let voice: VoiceGuide
+    private let settings: EngineSettings
+    private let voice: VoiceOutput
+    private let log: DiagnosticLog
 
     private var along = 0.0
     private var segmentHint: Int?
@@ -52,10 +53,11 @@ final class NavigationEngine: ObservableObject {
     private var announced: [UUID: Set<Int>] = [:]
     private let thresholds = [600, 250, 80, 25]
 
-    init(settings: AppSettings, voice: VoiceGuide, warnings: WarningEngine) {
+    init(settings: EngineSettings, voice: VoiceOutput, warnings: WarningEngine, log: DiagnosticLog) {
         self.settings = settings
         self.voice = voice
         self.warnings = warnings
+        self.log = log
     }
 
     // MARK: Vòng đời
@@ -77,6 +79,7 @@ final class NavigationEngine: ObservableObject {
         previousRoute = nil
         apply(route: route)
         state = .navigating
+        log.record(.navStart)
         voice.speak(tr("Bắt đầu dẫn đường", "Starting navigation"), interrupt: true)
         voice.haptic(.warning)
     }
@@ -119,6 +122,7 @@ final class NavigationEngine: ObservableObject {
     }
 
     func stop() {
+        if state != .idle { log.record(.navStop) }
         state = .idle
         route = nil
         destination = nil
@@ -150,7 +154,10 @@ final class NavigationEngine: ObservableObject {
         if proj.distance > tolerance {
             // Lệch tuyến: đợi vài lần đo liên tiếp rồi tính lại đường.
             offRouteCount += 1
-            if offRouteCount == 2, notice == nil { notice = tr("Lệch tuyến", "Off route"); offRouteNotice = true }
+            if offRouteCount == 2 {
+                log.record(.offRoute)
+                if notice == nil { notice = tr("Lệch tuyến", "Off route"); offRouteNotice = true }
+            }
             if offRouteCount >= 2 { warnings.suspend() }
             snapped = loc.coordinate
             if loc.course >= 0, loc.speed > 1.5 { heading = loc.course }
@@ -158,6 +165,7 @@ final class NavigationEngine: ObservableObject {
             tick += 1
             return
         }
+        if offRouteCount >= 2 { log.record(.backOnRoute) }
         offRouteCount = 0
         if offRouteNotice { offRouteNotice = false; notice = nil }
         segmentHint = proj.segment
@@ -175,12 +183,15 @@ final class NavigationEngine: ObservableObject {
         upcomingStep = step
         distanceToManeuver = max(0, step.startAlong - along)
 
-        warnings.update(along: along, speedKmh: speedKmh)
+        // Lời rẽ đọc trước: nó ngắt lời đang đọc dở, nên nếu để sau cảnh báo thì cảnh báo vừa đọc (và đã đánh dấu là đã báo)
+        // bị cắt ngang. Đọc trước thì cảnh báo gặp giọng bận, không bị đánh dấu, và được thử lại ở lần cập nhật sau.
         announce(step: step)
+        warnings.update(along: along, speedKmh: speedKmh)
         checkForFasterRoute()
 
         if route.path.length - along < 25 {
             state = .arrived
+            log.record(.navArrived)
             warnings.stop()
             voice.speak(tr("Bạn đã đến nơi", "You have arrived"), interrupt: true)
             voice.haptic(.arrive)
@@ -232,6 +243,7 @@ final class NavigationEngine: ObservableObject {
               Date().timeIntervalSince(lastReroute) > wait else { return }
         lastReroute = Date()
         isRerouting = true
+        log.record(.rerouteStart)
         if rerouteFailures == 0 { voice.speak(tr("Đang tìm đường mới", "Finding a new route"), interrupt: true) }
         let provider = settings.routingProvider()
         let vehicle = settings.vehicle
@@ -245,6 +257,7 @@ final class NavigationEngine: ObservableObject {
                                                       vehicle: vehicle, options: options) else {
                 guard rerouteToken == token else { return }
                 rerouteFailures += 1
+                log.record(.rerouteFail, rerouteFailures)
                 if state == .navigating { notice = tr("Chưa tìm được đường, đang thử lại", "No route yet, retrying"); offRouteNotice = true }
                 return
             }
@@ -254,6 +267,7 @@ final class NavigationEngine: ObservableObject {
             offRouteNotice = false
             notice = nil
             apply(route: new)
+            log.record(.rerouteOk)
             voice.speak(tr("Đã có đường mới", "New route found"), interrupt: true)
         }
     }
@@ -266,6 +280,7 @@ final class NavigationEngine: ObservableObject {
         notice = nil
         lastSwitch = Date().addingTimeInterval(900)
         apply(route: prev)
+        log.record(.switchUndone)
         voice.speak(tr("Đã quay lại đường cũ", "Back on the previous route"), interrupt: true)
     }
 
@@ -307,6 +322,7 @@ final class NavigationEngine: ObservableObject {
             previousRoute = current
             apply(route: decision.route)
             let mins = max(1, Int((decision.savedSeconds / 60).rounded()))
+            log.record(.fasterRouteSwitched, mins)
             notice = tr("Đường nhanh hơn \(mins) phút", "Route \(mins) min faster")
             canUndoSwitch = true
             voice.speak(tr("Có đường nhanh hơn \(mins) phút. Đã chuyển sang đường mới.", "Found a route \(mins) minutes faster. Switched to it."))

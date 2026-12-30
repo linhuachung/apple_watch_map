@@ -181,13 +181,20 @@ struct DriveView: View {
     private var chips: some View {
         HStack(spacing: 8) {
             ForEach(warnings.upcoming, id: \.id) { w in
+                // Đang ở trong đoạn cấm mà không còn là banner chính: chip phải giữ dòng ghi nguồn ("Từ OSM, chưa đối chiếu", "chưa xác minh").
+                let trustNote = w.sourceNote ?? (w.restrictionKind != nil && w.severity == .warning ? tr("chưa xác minh", "unverified") : nil)
                 HStack(spacing: 6) {
                     sign(w, size: 30, unverified: w.restrictionKind != nil && w.severity == .warning)
-                    Text(w.distance <= 0 ? (w.detail ?? tr("đang cấm", "in force")) : Fmt.distance(w.distance))
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(w.distance <= 0 ? (w.detail ?? tr("đang cấm", "in force")) : Fmt.distance(w.distance))
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                        if w.distance <= 0, let note = trustNote {
+                            Text(note).font(.caption2.weight(.semibold)).lineLimit(1)
+                        }
+                    }
                 }
                 .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(Capsule().fill(palette.pill))
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(palette.pill))
                 .foregroundStyle(palette.pillText)
                 .accessibilityElement(children: .combine)
             }
@@ -257,7 +264,7 @@ struct DriveView: View {
     private var bottomCard: some View {
         HStack(spacing: 12) {
             VStack(spacing: 0) {
-                Text("\(Int(nav.speedKmh.rounded()))")
+                Text(Fmt.speed(nav.speedKmh, gpsLost: location.gpsLost))
                     .font(.system(size: 36, weight: .heavy, design: .rounded))
                 Text("km/h").font(.caption)
             }

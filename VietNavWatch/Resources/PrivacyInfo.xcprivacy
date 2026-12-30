@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Dùng chung cho app đồng hồ và app iPhone: project.ios.yml lấy cả thư mục VietNavWatch/Resources, nên file này được đóng
+  vào cả hai gói. Không tạo bản thứ hai ở VietNavPhone/ (hai file cùng tên sẽ trùng nhau khi đóng gói).
+  Dữ liệu dưới đây rời máy tới bên thứ ba qua mã của app (không có máy chủ riêng của VietNav); danh sách bên nhận ở PRIVACY.md:
+  - Vị trí chính xác: Apple Maps (điểm đi, điểm đến, vùng bản đồ), OpenStreetMap Overpass (các điểm dọc tuyến),
+    Vietmap nếu bật (điểm đi, điểm đến).
+  - Lịch sử tìm kiếm: chữ bạn gõ khi tìm địa điểm, gửi tới Apple Maps và Nominatim (OpenStreetMap).
+  Không liên kết với danh tính (không có tài khoản), không dùng để theo dõi.
+-->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
@@ -11,6 +20,18 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypePreciseLocation</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeSearchHistory</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

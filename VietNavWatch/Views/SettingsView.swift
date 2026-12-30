@@ -5,6 +5,10 @@ struct SettingsView: View {
     @EnvironmentObject var rules: RuleStore
     @EnvironmentObject var saved: SavedPlaces
     @EnvironmentObject var warnings: WarningEngine
+    @EnvironmentObject var nav: NavigationEngine
+    @State private var confirmDelete = false
+    /// Tăng khi xóa nhật ký hoặc dữ liệu, để số dòng hiện trên màn hình cập nhật (nhật ký không phải ObservableObject).
+    @State private var refresh = 0
 
     var body: some View {
         List {
@@ -34,9 +38,15 @@ struct SettingsView: View {
                     }
                 }
                 if settings.vehicle == .truck {
-                    Stepper(tr("Tải trọng: \(Fmt.tons(settings.truckWeightKg))", "Weight: \(Fmt.tons(settings.truckWeightKg))"),
-                            value: $settings.truckWeightKg, in: 500...40_000, step: 500)
-                    Text(tr("Dùng để lọc luật cấm theo tải trọng và gửi cho Vietmap. Apple Maps không có chế độ xe tải nên chỉ cảnh báo, không tự né đường cấm.", "Used to filter weight-based bans and sent to Vietmap. Apple Maps has no truck mode, so you get alerts but routes do not avoid banned roads."))
+                    Stepper(tr("Tải trọng chở: \(Fmt.tons(settings.truckCargoKg))", "Cargo capacity: \(Fmt.tons(settings.truckCargoKg))"),
+                            value: $settings.truckCargoKg, in: TruckWeights.cargoRange, step: TruckWeights.step)
+                    Text(tr("Tải trọng chuyên chở. Dùng để lọc luật cấm theo tải trọng trong file luật và gửi cho Vietmap.", "Payload capacity. Used to filter weight-based rules in the rules file and sent to Vietmap."))
+                        .font(.caption2).foregroundStyle(.secondary)
+                    Stepper(tr("Tổng trọng lượng: \(Fmt.tons(settings.truckGrossKg))", "Gross weight: \(Fmt.tons(settings.truckGrossKg))"),
+                            value: $settings.truckGrossKg,
+                            in: max(settings.truckCargoKg, TruckWeights.grossRange.lowerBound)...TruckWeights.grossRange.upperBound,
+                            step: TruckWeights.step)
+                    Text(tr("Tổng trọng lượng xe cả hàng, không nhỏ hơn tải trọng chở. Từ \(Fmt.tons(TruckWeights.osmHeavyKg)) trở lên thì áp thẻ cấm xe tải nặng (hgv) của OpenStreetMap. Apple Maps không có chế độ xe tải nên chỉ cảnh báo, không tự né đường cấm.", "Weight of the truck with its load, never below the cargo capacity. From \(Fmt.tons(TruckWeights.osmHeavyKg)) up, OpenStreetMap heavy-truck (hgv) bans apply. Apple Maps has no truck mode, so you get alerts but routes do not avoid banned roads."))
                         .font(.caption2).foregroundStyle(.secondary)
                 }
             }
@@ -133,17 +143,57 @@ struct SettingsView: View {
                 }
             }
 
-            Section(tr("Giới thiệu", "About")) {
-                NavigationLink(tr("Quyền riêng tư và ghi công", "Privacy and credits")) { AboutView() }
-            }
+            // ViewBuilder chỉ nhận tối đa 10 phần tử cùng cấp, nên gom các mục cuối vào một Group.
+            Group {
+                Section(tr("Dữ liệu của bạn", "Your data")) {
+                    Button(role: .destructive) { confirmDelete = true } label: {
+                        Label(tr("Xóa lịch sử và nơi đã lưu", "Delete history and saved places"), systemImage: "trash")
+                    }
+                    Text(tr("Xóa điểm đến gần đây, Nhà, Cơ quan, nơi yêu thích, điểm dừng đang chờ, điểm do iPhone gửi sang, nhật ký chẩn đoán và bộ nhớ đệm mạng trên máy này. Không xóa cài đặt.", "Deletes recent destinations, Home, Work, favorites, pending stops, destinations sent from iPhone, the diagnostic log and cached network responses on this device. Settings are kept."))
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
 
-            Section(tr("Dành cho nhà phát triển", "Developer")) {
-                Toggle(tr("Chạy thử (giả lập xe)", "Test drive (simulated)"), isOn: $settings.simulate)
-                Text(tr("Chỉ để xem thử ở nhà hoặc trên Simulator, đừng bật khi đang lái xe thật. Xe ảo chạy dọc tuyến 55 km/h, tự đổi đường tạm tắt và không dùng GPS.", "For trying at home or in the Simulator only; never while really riding. A virtual vehicle follows the route at 55 km/h; auto switching is off and GPS is not used."))
-                    .font(.caption2).foregroundStyle(.orange)
+                Section(tr("Chẩn đoán", "Diagnostics")) {
+                    Toggle(tr("Nhật ký chẩn đoán", "Diagnostic log"), isOn: $settings.diagnosticsEnabled)
+                    Text(tr("Mặc định tắt. Khi bật, app ghi trên máy các sự kiện như lệch tuyến, mất GPS, giọng bận. Không ghi tọa độ, địa chỉ, tên địa điểm hay chữ bạn tìm. App không tự gửi nhật ký đi đâu: chỉ rời máy khi bạn bấm Xuất.", "Off by default. When on, the app records events on this device such as off route, GPS lost, voice busy. It never records coordinates, addresses, place names or search text, and never sends the log anywhere: it leaves the device only when you tap Export."))
+                        .font(.caption2).foregroundStyle(.secondary)
+                    if settings.diagnosticsEnabled || DiagnosticLog.shared.count > 0 {
+                        Text(tr("\(DiagnosticLog.shared.count) dòng (tối đa \(DiagnosticLog.maxEntries))", "\(DiagnosticLog.shared.count) entries (max \(DiagnosticLog.maxEntries))"))
+                            .font(.caption2).foregroundStyle(.secondary)
+                            .id(refresh)
+                        ShareLink(item: DiagnosticLog.shared.exportText(build: AboutView.buildLabel, lang: settings.lang,
+                                                                        vehicle: settings.vehicle)) {
+                            Label(tr("Xuất nhật ký", "Export log"), systemImage: "square.and.arrow.up")
+                        }
+                        Button(role: .destructive) {
+                            DiagnosticLog.shared.clear()
+                            refresh += 1
+                        } label: {
+                            Label(tr("Xóa nhật ký", "Clear log"), systemImage: "trash")
+                        }
+                    }
+                }
+
+                Section(tr("Giới thiệu", "About")) {
+                    NavigationLink(tr("Quyền riêng tư và ghi công", "Privacy and credits")) { AboutView() }
+                }
+
+                Section(tr("Dành cho nhà phát triển", "Developer")) {
+                    Toggle(tr("Chạy thử (giả lập xe)", "Test drive (simulated)"), isOn: $settings.simulate)
+                    Text(tr("Chỉ để xem thử ở nhà hoặc trên Simulator, đừng bật khi đang lái xe thật. Xe ảo chạy dọc tuyến 55 km/h, tự đổi đường tạm tắt và không dùng GPS.", "For trying at home or in the Simulator only; never while really riding. A virtual vehicle follows the route at 55 km/h; auto switching is off and GPS is not used."))
+                        .font(.caption2).foregroundStyle(.orange)
+                }
             }
         }
         .navigationTitle(tr("Cài đặt", "Settings"))
+        .confirmationDialog(tr("Xóa lịch sử và nơi đã lưu? Không hoàn tác được.", "Delete history and saved places? This cannot be undone."),
+                            isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button(tr("Xóa", "Delete"), role: .destructive) {
+                UserDataReset.deleteHistoryAndSavedPlaces(saved: saved, nav: nav, log: DiagnosticLog.shared)
+                refresh += 1
+            }
+            Button(tr("Hủy", "Cancel"), role: .cancel) {}
+        }
     }
 
     private var rulesStatus: String {

@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		C7A9E0F15B2D4C83A1F6D402 /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B0F1A26C3E4D94B2A7E513 /* AppServices.swift */; };
 		B2E4D1C38A6F4D62B9E71F32 /* PhoneLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F3C0D29B7E4C51A8D60E21 /* PhoneLink.swift */; };
+		F6D2B8E34C9A4071B5E2D8F9 /* EngineInterfaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5C1A7D23B8F4960A4D1C7E8 /* EngineInterfaces.swift */; };
+		B8F4DA056E1C4293D7A4F01B /* DiagnosticLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E3C9F45D0B4182C6F3E90A /* DiagnosticLog.swift */; };
 		3DD8209351345D51F60F5FEF /* VietNavApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63880FA07B323E106EBFC618 /* VietNavApp.swift */; };
 		B51FAF75D284AD9C0F032ED4 /* Geo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 869475329CF0E52E1D09A6F8 /* Geo.swift */; };
 		8A7F37771864F0042134AB5E /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9271ACE9DC7C3D0B7E92EAFA /* Models.swift */; };
@@ -38,6 +40,8 @@
 /* Begin PBXFileReference section */
 		D8B0F1A26C3E4D94B2A7E513 /* AppServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServices.swift; sourceTree = "<group>"; };
 		A1F3C0D29B7E4C51A8D60E21 /* PhoneLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLink.swift; sourceTree = "<group>"; };
+		E5C1A7D23B8F4960A4D1C7E8 /* EngineInterfaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineInterfaces.swift; sourceTree = "<group>"; };
+		A7E3C9F45D0B4182C6F3E90A /* DiagnosticLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticLog.swift; sourceTree = "<group>"; };
 		63880FA07B323E106EBFC618 /* VietNavApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VietNavApp.swift; sourceTree = "<group>"; };
 		869475329CF0E52E1D09A6F8 /* Geo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Geo.swift; sourceTree = "<group>"; };
 		9271ACE9DC7C3D0B7E92EAFA /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -104,6 +108,8 @@
 		AFA8012860629C63BCB2CF15 /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				A7E3C9F45D0B4182C6F3E90A /* DiagnosticLog.swift */,
+				E5C1A7D23B8F4960A4D1C7E8 /* EngineInterfaces.swift */,
 				869475329CF0E52E1D09A6F8 /* Geo.swift */,
 				9271ACE9DC7C3D0B7E92EAFA /* Models.swift */,
 				A1F3C0D29B7E4C51A8D60E21 /* PhoneLink.swift */,
@@ -253,6 +259,8 @@
 				B51FAF75D284AD9C0F032ED4 /* Geo.swift in Sources */,
 				8A7F37771864F0042134AB5E /* Models.swift in Sources */,
 				B2E4D1C38A6F4D62B9E71F32 /* PhoneLink.swift in Sources */,
+				F6D2B8E34C9A4071B5E2D8F9 /* EngineInterfaces.swift in Sources */,
+				B8F4DA056E1C4293D7A4F01B /* DiagnosticLog.swift in Sources */,
 				8842966C29CC31FE6D3290E0 /* RuleStore.swift in Sources */,
 				5C7164962BD527B42F927421 /* Settings.swift in Sources */,
 				F6EF8E9C152F2FD890D233A8 /* Theme.swift in Sources */,

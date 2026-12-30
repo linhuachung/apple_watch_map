@@ -19,8 +19,9 @@ final class AppServices: ObservableObject {
         let location = LocationService()
         let rules = RuleStore()
         let saved = SavedPlaces()
-        let warnings = WarningEngine(settings: settings, voice: voice, rules: rules)
-        let nav = NavigationEngine(settings: settings, voice: voice, warnings: warnings)
+        let log = DiagnosticLog.shared
+        let warnings = WarningEngine(settings: settings, voice: voice, rules: rules, log: log)
+        let nav = NavigationEngine(settings: settings, voice: voice, warnings: warnings, log: log)
         self.settings = settings
         self.voice = voice
         self.location = location
@@ -53,11 +54,16 @@ final class AppServices: ObservableObject {
             }
             .store(in: &bag)
 
-        // Mất GPS giữa chuyến: rung một lần (theo công tắc Rung), vì người lái không nhìn màn hình.
+        // Mất GPS giữa chuyến (hầm, mất tín hiệu): rung một lần (theo công tắc Rung), vì người lái không nhìn màn hình.
+        // Biển tốc độ, trạng thái quá tốc độ và banner sẽ đứng yên theo vị trí cuối nên gỡ đi; có vị trí mới thì tự bật lại.
         location.$gpsLost
             .removeDuplicates()
             .filter { $0 }
-            .sink { [weak voice] _ in voice?.haptic(.warning) }
+            .sink { [weak voice, weak warnings] _ in
+                voice?.haptic(.warning)
+                warnings?.suspend()
+                log.record(.gpsLost)
+            }
             .store(in: &bag)
 
         // Tải bản luật mới nhất mỗi lần mở app (lỗi thì dùng bản đã lưu).

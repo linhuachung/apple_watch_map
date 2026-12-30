@@ -12,7 +12,16 @@ final class AppSettings: ObservableObject {
 
     // Phương tiện và tuyến đường
     @Published var vehicle: VehicleType { didSet { d.set(vehicle.rawValue, forKey: "vehicle") } }
-    @Published var truckWeightKg: Int { didSet { d.set(truckWeightKg, forKey: "truckWeightKg") } }
+    /// Tải trọng chuyên chở (kg): lọc luật trong file luật theo tải trọng, gửi cho Vietmap.
+    @Published var truckCargoKg: Int {
+        didSet {
+            d.set(truckCargoKg, forKey: "truckCargoKg")
+            // Tổng trọng lượng gồm cả hàng nên không thể nhỏ hơn tải trọng chuyên chở.
+            if truckGrossKg < truckCargoKg { truckGrossKg = truckCargoKg }
+        }
+    }
+    /// Tổng trọng lượng xe cả hàng (kg): chỉ để quyết định có áp thẻ `hgv` (xe tải nặng) của OpenStreetMap hay không.
+    @Published var truckGrossKg: Int { didSet { d.set(truckGrossKg, forKey: "truckGrossKg") } }
     @Published var avoidTolls: Bool { didSet { d.set(avoidTolls, forKey: "avoidTolls") } }
     @Published var avoidHighways: Bool { didSet { d.set(avoidHighways, forKey: "avoidHighways") } }
     @Published var autoReroute: Bool { didSet { d.set(autoReroute, forKey: "autoReroute") } }
@@ -48,9 +57,26 @@ final class AppSettings: ObservableObject {
     /// Chạy thử: giả lập xe chạy dọc tuyến (dùng khi test trên Simulator hoặc ở nhà).
     @Published var simulate: Bool { didSet { d.set(simulate, forKey: "simulate") } }
 
+    /// Nhật ký chẩn đoán để tự xuất khi gặp lỗi. Mặc định tắt; không ghi tọa độ, địa chỉ, tên địa điểm hay chữ đã tìm.
+    @Published var diagnosticsEnabled: Bool {
+        didSet {
+            d.set(diagnosticsEnabled, forKey: "diagnosticsEnabled")
+            DiagnosticLog.shared.enabled = diagnosticsEnabled
+            if diagnosticsEnabled && !oldValue { DiagnosticLog.shared.record(.logEnabled) }
+        }
+    }
+
     init() {
         vehicle = VehicleType(rawValue: d.string(forKey: "vehicle") ?? "") ?? .motorcycle
-        truckWeightKg = d.object(forKey: "truckWeightKg") as? Int ?? 5000
+        // Bản cũ chỉ có một số "truckWeightKg" dùng cho cả hai việc; tách thành hai số và bỏ khóa cũ.
+        let weights = TruckWeights.resolve(cargo: d.object(forKey: "truckCargoKg") as? Int,
+                                           gross: d.object(forKey: "truckGrossKg") as? Int,
+                                           legacy: d.object(forKey: "truckWeightKg") as? Int)
+        truckCargoKg = weights.cargoKg
+        truckGrossKg = weights.grossKg
+        d.set(weights.cargoKg, forKey: "truckCargoKg")
+        d.set(weights.grossKg, forKey: "truckGrossKg")
+        d.removeObject(forKey: "truckWeightKg")
         avoidTolls = d.bool(forKey: "avoidTolls")
         avoidHighways = d.bool(forKey: "avoidHighways")
         autoReroute = d.object(forKey: "autoReroute") as? Bool ?? true
@@ -73,10 +99,12 @@ final class AppSettings: ObservableObject {
         speakUnverified = d.bool(forKey: "speakUnverified")
         rulesURL = d.string(forKey: "rulesURL") ?? AppSettings.defaultRulesURL
         simulate = d.bool(forKey: "simulate")
+        diagnosticsEnabled = d.bool(forKey: "diagnosticsEnabled")
+        DiagnosticLog.shared.enabled = diagnosticsEnabled
     }
 
     var routeOptions: RouteOptions {
-        RouteOptions(avoidTolls: avoidTolls, avoidHighways: avoidHighways, truckWeightKg: truckWeightKg)
+        RouteOptions(avoidTolls: avoidTolls, avoidHighways: avoidHighways, truckCargoKg: truckCargoKg)
     }
 
     var effectiveVietmapKey: String {
@@ -103,9 +131,16 @@ final class AppSettings: ObservableObject {
     }
 }
 
+/// Để NavigationEngine và WarningEngine đọc cài đặt qua giao diện (xem Core/EngineInterfaces.swift).
+extension AppSettings: EngineSettings {}
+
 /// Lưu vài điểm đến gần đây.
 enum Recents {
     private static let key = "recents.v1"
+
+    static func clear() {
+        UserDefaults.standard.removeObject(forKey: key)
+    }
 
     static func load() -> [Place] {
         guard let data = UserDefaults.standard.data(forKey: key),
@@ -153,6 +188,14 @@ final class SavedPlaces: ObservableObject {
     func setHome(_ p: Place?) { home = p; write(p, "saved.home") }
     func setWork(_ p: Place?) { work = p; write(p, "saved.work") }
 
+    /// Xóa Nhà, Cơ quan và mọi địa điểm yêu thích, cả trong bộ nhớ lẫn trên máy.
+    func clearAll() {
+        home = nil
+        work = nil
+        favorites = []
+        for key in ["saved.home", "saved.work", "saved.favorites"] { d.removeObject(forKey: key) }
+    }
+
     func isFavorite(_ p: Place) -> Bool { favorites.contains { $0.id == p.id } }
 
     func toggleFavorite(_ p: Place) {
@@ -163,5 +206,28 @@ final class SavedPlaces: ObservableObject {
             favorites = Array(favorites.prefix(20))
         }
         if let data = try? JSONEncoder().encode(favorites) { d.set(data, forKey: "saved.favorites") }
+    }
+}
+
+extension Notification.Name {
+    /// Đã xóa lịch sử và nơi đã lưu: các màn đang mở xóa bản sao trong bộ nhớ của mình.
+    static let vietNavDataCleared = Notification.Name("vietNavDataCleared")
+}
+
+/// Xóa dữ liệu người dùng đã tạo ra khi dùng app (không xóa cài đặt như loại xe hay khóa Vietmap).
+@MainActor
+enum UserDataReset {
+    /// Xóa: điểm đến gần đây, Nhà, Cơ quan, nơi yêu thích, các điểm dừng đang chờ, điểm do iPhone gửi sang đồng hồ,
+    /// nhật ký chẩn đoán (cũng ghi lại lúc dùng app) và cache mạng (phản hồi của các lần tìm cũ).
+    static func deleteHistoryAndSavedPlaces(saved: SavedPlaces, nav: NavigationEngine, log: DiagnosticLog) {
+        Recents.clear()
+        saved.clearAll()
+        nav.queue = StopQueue()
+        // Điểm iPhone gửi nằm trong ngữ cảnh WatchConnectivity mà đồng hồ không xóa được: đánh dấu để bỏ qua mọi điểm gửi trước lúc này.
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: InboxKeys.clearedAt)
+        log.clear()
+        // Nominatim, Vietmap, Overpass và link rút gọn đã dùng phiên không ghi cache (PrivateSession); xóa nốt phần còn lại.
+        URLCache.shared.removeAllCachedResponses()
+        NotificationCenter.default.post(name: .vietNavDataCleared, object: nil)
     }
 }

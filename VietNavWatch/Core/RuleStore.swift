@@ -41,9 +41,10 @@ struct RestrictionRule: Codable, Identifiable, Hashable {
         return ws.isEmpty ? nil : Schedule(windows: ws)
     }
 
-    func appliesTo(_ vehicle: VehicleType, weightKg: Int, on date: Date) -> Bool {
+    /// `cargoKg`: tải trọng chuyên chở của xe tải (so với `minWeightKg`). Tổng trọng lượng xe không dùng ở đây.
+    func appliesTo(_ vehicle: VehicleType, cargoKg: Int, on date: Date) -> Bool {
         guard vehicles.contains(vehicle.rawValue) else { return false }
-        if vehicle == .truck, let m = minWeightKg, weightKg < m { return false }
+        if vehicle == .truck, let m = minWeightKg, cargoKg < m { return false }
         let today = Fmt.dayFormatter.string(from: date)
         if let from = effectiveFrom, today < from { return false }
         if let to = expires, today > to { return false }
@@ -139,17 +140,19 @@ final class RuleStore: ObservableObject {
     /// Nạp cả bản cache lẫn bản gói trong app, dùng bản có version cao hơn (cùng version thì ngày cập nhật mới hơn).
     /// Nhờ vậy sau khi cập nhật app mà chưa có mạng, bản cache cũ không đè bản mới trong gói.
     private func loadLocal() {
-        let dec = JSONDecoder()
-        var best: RuleFile?
-        func consider(_ f: RuleFile) {
-            if let b = best, (b.version, b.updated) >= (f.version, f.updated) { return }
-            best = f
+        var cached: RuleFile?
+        if let data = try? Data(contentsOf: cacheURL), let f = try? JSONDecoder().decode(RuleFile.self, from: data) {
+            cached = f.trusting(onlyFrom: bundledFile)
         }
-        if let data = try? Data(contentsOf: cacheURL), let f = try? dec.decode(RuleFile.self, from: data) {
-            consider(f.trusting(onlyFrom: bundledFile))
-        }
-        if let f = bundledFile { consider(f) }
-        if let best { apply(best) }
+        if let best = Self.pickBest(bundled: bundledFile, cache: cached) { apply(best) }
+    }
+
+    /// Chọn bản dùng: version cao hơn thắng, cùng version thì ngày cập nhật mới hơn; bằng nhau hoàn toàn thì bản gói trong app
+    /// (đi cùng bản dựng, được tin theo cờ ghi trong file) thắng bản cache.
+    nonisolated static func pickBest(bundled: RuleFile?, cache: RuleFile?) -> RuleFile? {
+        guard let cache else { return bundled }
+        guard let bundled else { return cache }
+        return (cache.version, cache.updated) > (bundled.version, bundled.updated) ? cache : bundled
     }
 
     /// Bản luật gói trong app: đi cùng bản dựng nên được tin theo đúng cờ ghi trong file.
@@ -164,6 +167,7 @@ final class RuleStore: ObservableObject {
         if !force, let t = lastFetched, Date().timeIntervalSince(t) < 3600 { return }
         guard let url = URL(string: urlString), url.scheme?.lowercased() == "https" else {
             status = tr("Địa chỉ file luật không hợp lệ", "Invalid rules file address")
+            DiagnosticLog.shared.record(.rulesRefreshFail)
             return
         }
         status = tr("Đang cập nhật luật…", "Updating rules…")
@@ -181,8 +185,10 @@ final class RuleStore: ObservableObject {
             try? data.write(to: cacheURL, options: .atomic)
             lastFetched = Date()
             status = tr("Đã cập nhật \(Fmt.clock(Date()))", "Updated \(Fmt.clock(Date()))")
+            DiagnosticLog.shared.record(.rulesRefreshOk)
         } catch {
             status = tr("Chưa cập nhật được, đang dùng bản đã lưu", "Update failed, using saved rules")
+            DiagnosticLog.shared.record(.rulesRefreshFail)
         }
     }
 }

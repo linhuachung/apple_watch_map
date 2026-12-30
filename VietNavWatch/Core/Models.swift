@@ -44,8 +44,40 @@ enum VehicleType: String, CaseIterable, Codable, Identifiable {
 struct RouteOptions {
     var avoidTolls = false
     var avoidHighways = false
-    /// Tải trọng xe tải (kg), dùng cho Vietmap và để lọc luật theo tải trọng.
-    var truckWeightKg = 5000
+    /// Tải trọng chuyên chở của xe tải (kg), gửi cho Vietmap. Tổng trọng lượng của xe không dùng khi tìm đường.
+    var truckCargoKg = TruckWeights.defaultCargoKg
+}
+
+/// Xe tải có hai con số khác nhau, không được dùng lẫn:
+/// - `cargoKg`: tải trọng chuyên chở. Dùng để lọc luật trong file luật (`minWeightKg`) và gửi cho Vietmap.
+/// - `grossKg`: tổng trọng lượng xe cả hàng. Chỉ dùng để quyết định có áp thẻ `hgv` (xe tải nặng) của OpenStreetMap hay không.
+struct TruckWeights: Equatable {
+    var cargoKg: Int
+    var grossKg: Int
+
+    static let cargoRange = 500...40_000
+    static let grossRange = 1_000...80_000
+    static let step = 500
+    /// Giữ bằng mặc định cũ (5000) để người chưa chỉnh gì không đổi hành vi.
+    static let defaultCargoKg = 5000
+    static let defaultGrossKg = 5000
+    /// Từ mức này trở lên thẻ `hgv` của OpenStreetMap được áp dụng.
+    static let osmHeavyKg = 3500
+
+    /// Đưa về khoảng cho phép; tổng trọng lượng không bao giờ nhỏ hơn tải trọng chuyên chở.
+    func clamped() -> TruckWeights {
+        let c = min(max(cargoKg, Self.cargoRange.lowerBound), Self.cargoRange.upperBound)
+        let g = min(max(grossKg, Self.grossRange.lowerBound, c), Self.grossRange.upperBound)
+        return TruckWeights(cargoKg: c, grossKg: g)
+    }
+
+    /// Nạp giá trị đã lưu, kể cả bản cũ chỉ có một số `truckWeightKg`.
+    /// Số cũ luôn được hiện là "Tải trọng" nên chuyển thành tải trọng chuyên chở. Tổng trọng lượng chưa từng được nhập:
+    /// lấy đúng số cũ, để việc có áp thẻ `hgv` hay không giống hệt trước khi tách (người dùng sửa lại nếu cần).
+    static func resolve(cargo: Int?, gross: Int?, legacy: Int?) -> TruckWeights {
+        TruckWeights(cargoKg: cargo ?? legacy ?? defaultCargoKg,
+                     grossKg: gross ?? legacy ?? defaultGrossKg).clamped()
+    }
 }
 
 struct Place: Identifiable, Hashable, Codable {
@@ -341,11 +373,25 @@ struct WarningBanner: Equatable {
     /// Ghi chú về độ tin cậy của nguồn, ví dụ "Từ OSM, chưa đối chiếu".
     var sourceNote: String? = nil
 
+    /// Đang ở trong đoạn bị cấm xe hoặc một chiều (cấm đỗ không tính): phải luôn còn trên màn hình, ở banner hoặc ở chip.
+    var isInsideRestriction: Bool {
+        guard let kind = restrictionKind else { return false }
+        return kind != .noParking && distance <= 0
+    }
+
     static func == (l: WarningBanner, r: WarningBanner) -> Bool {
         l.id == r.id && l.severity == r.severity && l.title == r.title && l.detail == r.detail
             && l.sourceNote == r.sourceNote
             && Int(l.distance / 5) == Int(r.distance / 5)
     }
+}
+
+// MARK: - Mạng
+
+/// Phiên mạng không ghi cache hay cookie xuống đĩa, dùng cho mọi yêu cầu mang chữ bạn tìm hoặc tọa độ
+/// (Nominatim, Vietmap, Overpass, link rút gọn). Nhờ vậy nút "Xóa lịch sử" không bỏ sót phản hồi còn nằm trong cache mạng.
+enum PrivateSession {
+    static let shared = URLSession(configuration: .ephemeral)
 }
 
 // MARK: - Định dạng hiển thị
@@ -410,5 +456,10 @@ enum Fmt {
 
     static func dateTime(_ date: Date) -> String {
         dateTimeFormatter.string(from: date)
+    }
+
+    /// Số hiện trên ô tốc độ. Mất GPS thì tốc độ cuối cùng đã cũ (đứng yên), nên hiện "--" thay vì một con số sai.
+    static func speed(_ kmh: Double, gpsLost: Bool) -> String {
+        gpsLost ? "--" : "\(Int(max(0, kmh).rounded()))"
     }
 }

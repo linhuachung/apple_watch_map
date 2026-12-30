@@ -95,6 +95,16 @@ struct HomeView: View {
                 recents = Recents.load()
                 location.requestOnce()
             }
+            // Đã xóa lịch sử và nơi đã lưu trong Cài đặt: bỏ các bản sao còn trong bộ nhớ của màn này.
+            .onReceive(NotificationCenter.default.publisher(for: .vietNavDataCleared)) { _ in
+                recents = []
+                results = []
+                query = ""
+                link = ""
+                message = ""
+                path = []           // đóng màn xem trước đang mở (nó mang tên và tọa độ của một điểm đã xóa)
+                // Dòng "Đã gửi ..." và điểm đến gửi gần nhất trong ngữ cảnh WatchConnectivity do WatchSender tự xóa.
+            }
         }
     }
 
@@ -155,7 +165,7 @@ struct HomeView: View {
     private static func expand(_ url: URL) async -> URL? {
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
-        let response = try? await URLSession.shared.data(for: request).1
+        let response = try? await PrivateSession.shared.data(for: request).1
         return response?.url
     }
 }

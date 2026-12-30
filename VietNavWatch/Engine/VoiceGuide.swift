@@ -6,7 +6,7 @@ import WatchKit
 import UIKit
 #endif
 
-enum HapticPattern { case right, left, warning, alarm, arrive, tick }
+// `HapticPattern` và giao thức `VoiceOutput` nằm trong Core/EngineInterfaces.swift.
 
 /// Giọng nói (tiếng Việt hoặc tiếng Anh) và rung cho hướng dẫn, cảnh báo.
 ///
@@ -15,7 +15,7 @@ enum HapticPattern { case right, left, warning, alarm, arrive, tick }
 /// - Cảnh báo (`speakAlert`) không xếp hàng: nếu đang đọc dở thì bỏ, vì xe đã đi qua điểm đó khi lời cũ đọc xong.
 /// - Trong vài giây sau lời rẽ, cảnh báo thường bị bỏ để không chen lời chỉ đường.
 @MainActor
-final class VoiceGuide {
+final class VoiceGuide: VoiceOutput {
     private let synth = AVSpeechSynthesizer()
     private let settings: AppSettings
     private var sessionReady = false
@@ -48,6 +48,9 @@ final class VoiceGuide {
     static var hasVoice: Bool {
         AVSpeechSynthesisVoice(language: Lang.current.speechCode) != nil
     }
+
+    /// Giọng đang bật và máy có giọng của ngôn ngữ đang dùng (xem `VoiceOutput.canSpeak`).
+    var canSpeak: Bool { settings.voiceEnabled && Self.hasVoice }
 
     private func prepareAudio() {
         guard !sessionReady, !activating else { return }

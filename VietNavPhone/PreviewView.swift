@@ -36,7 +36,7 @@ struct PreviewView: View {
 
     private var loadKey: LoadKey {
         LoadKey(vehicle: settings.vehicle, tolls: settings.avoidTolls,
-                highways: settings.avoidHighways, weight: settings.truckWeightKg,
+                highways: settings.avoidHighways, weight: settings.truckCargoKg,
                 origin: manualOrigin?.id ?? "", hasFix: location.location != nil)
     }
 
@@ -136,7 +136,7 @@ struct PreviewView: View {
             }
             if settings.restrictionsEnabled {
                 let n = rules.rules.filter {
-                    $0.appliesTo(settings.vehicle, weightKg: settings.truckWeightKg, on: Date())
+                    $0.appliesTo(settings.vehicle, cargoKg: settings.truckCargoKg, on: Date())
                 }.count
                 Label(n == 0
                       ? tr("File luật chưa có luật giờ cấm cho \(settings.vehicle.title.lowercased()). Thẻ cấm trên OpenStreetMap chỉ được kiểm khi dẫn đường. Không có cảnh báo không có nghĩa là không cấm.", "The rules file has no time bans for \(settings.vehicle.title.lowercased()). OpenStreetMap time-ban tags are only checked while navigating. No alert does not mean no ban.")

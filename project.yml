@@ -6,6 +6,11 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    # CI truyền số lần chạy và mã commit đè lên (xem project.ios.yml); khóa phiên bản phải có trong Info.plist sinh ra,
+    # nếu không XcodeGen ghi đè Supporting/Info.plist và làm mất chúng.
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    VN_BUILD_SHA: ""
     # Điền Team ID của bạn (Xcode > Settings > Accounts), hoặc chọn Team trong Xcode sau khi generate.
     DEVELOPMENT_TEAM: ""
 targets:
@@ -18,6 +23,9 @@ targets:
       path: Supporting/Info.plist
       properties:
         CFBundleDisplayName: VietNav
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        VNBuildSHA: "$(VN_BUILD_SHA)"
         WKApplication: true
         # Chế độ nền "location" cho dẫn đường. Tài liệu Apple ghi UIBackgroundModes, bản watchOS cũ ghi WKBackgroundModes: khai cả hai.
         WKBackgroundModes:

@@ -2,35 +2,7 @@ import Foundation
 import CoreLocation
 import MapKit
 
-enum RoutingError: LocalizedError {
-    case noRoute, badResponse, missingKey, http(Int)
-
-    var errorDescription: String? {
-        switch self {
-        case .noRoute: return tr("Không tìm được đường đi", "No route found")
-        case .badResponse: return tr("Dữ liệu đường đi không hợp lệ", "Invalid route data")
-        case .missingKey: return tr("Thiếu API key", "Missing API key")
-        case .http(let c): return tr("Máy chủ báo lỗi \(c)", "Server error \(c)")
-        }
-    }
-}
-
-protocol RoutingProvider {
-    var name: String { get }
-    /// Trả về tuyến đề xuất đầu tiên, theo sau là các tuyến thay thế (nếu có).
-    func routes(from: CLLocationCoordinate2D, to: CLLocationCoordinate2D,
-                vehicle: VehicleType, options: RouteOptions) async throws -> [NavRoute]
-}
-
-extension RoutingProvider {
-    func route(from: CLLocationCoordinate2D, to: CLLocationCoordinate2D,
-               vehicle: VehicleType, options: RouteOptions) async throws -> NavRoute {
-        guard let first = try await routes(from: from, to: to, vehicle: vehicle, options: options).first else {
-            throw RoutingError.noRoute
-        }
-        return first
-    }
-}
+// `RoutingError` và giao thức `RoutingProvider` nằm trong Core/EngineInterfaces.swift (để NavigationEngine chạy được trong `swift test`).
 
 // MARK: - Phân loại chỉ dẫn rẽ từ hình học
 
@@ -149,15 +121,15 @@ struct VietmapRoutingProvider: RoutingProvider {
             URLQueryItem(name: "points_encoded", value: "true"),
             URLQueryItem(name: "alternative", value: "true"),
         ]
-        // Xe tải bắt buộc có tải trọng (kg), Vietmap dùng để tránh đường cấm theo tải trọng.
+        // Xe tải bắt buộc có tải trọng chuyên chở (kg), Vietmap dùng để tránh đường cấm theo tải trọng.
         if vehicle == .truck {
-            items.append(URLQueryItem(name: "capacity", value: String(options.truckWeightKg)))
+            items.append(URLQueryItem(name: "capacity", value: String(options.truckCargoKg)))
         }
         comps.queryItems = items
         var req = URLRequest(url: comps.url!)
         req.timeoutInterval = 20
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await PrivateSession.shared.data(for: req)
         if let http = resp as? HTTPURLResponse, http.statusCode != 200 { throw RoutingError.http(http.statusCode) }
         let r = try JSONDecoder().decode(Response.self, from: data)
         guard r.code == nil || r.code == "OK", let paths = r.paths, !paths.isEmpty else { throw RoutingError.noRoute }

@@ -14,14 +14,16 @@ let package = Package(
             exclude: [
                 "Assets.xcassets", "Resources", "Views", "VietNavApp.swift",
                 "Core/Settings.swift", "Core/Theme.swift",
-                "Engine/LocationService.swift", "Engine/NavigationEngine.swift",
-                "Engine/VoiceGuide.swift", "Engine/WarningEngine.swift",
+                "Engine/LocationService.swift", "Engine/VoiceGuide.swift",
                 "Engine/AppServices.swift",
                 "Providers/PlaceSearch.swift", "Providers/RoutingProvider.swift",
             ],
             sources: [
                 "Core/Geo.swift", "Core/Models.swift", "Core/TimeRules.swift", "Core/RuleStore.swift",
-                "Core/PhoneLink.swift",
+                "Core/PhoneLink.swift", "Core/EngineInterfaces.swift", "Core/DiagnosticLog.swift",
+                // Hai engine chạy trong `swift test` nhờ các giao diện trong EngineInterfaces.swift
+                // (giọng nói, cài đặt, nguồn dữ liệu, luật); VoiceGuide và AppSettings thật vẫn nằm ngoài gói.
+                "Engine/NavigationEngine.swift", "Engine/WarningEngine.swift",
                 "Engine/RouteComparer.swift",
                 "Providers/OverpassClient.swift", "Providers/RestrictionProcessor.swift",
             ]

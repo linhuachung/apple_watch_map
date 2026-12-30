@@ -10,6 +10,16 @@ enum DestinationMessage {
          "lat": place.lat, "lon": place.lon, "sentAt": sentAt.timeIntervalSince1970]
     }
 
+    /// Thay thế điểm đến gửi gần nhất bằng một ngữ cảnh không có điểm nào (khi người dùng xóa lịch sử trên iPhone).
+    /// `decode` từ chối nó (v khác 1), nên đồng hồ không coi nó là điểm đến.
+    static func clearedMessage(at date: Date) -> [String: Any] {
+        ["v": 0, "cleared": true, "sentAt": date.timeIntervalSince1970]
+    }
+
+    static func isCleared(_ message: [String: Any]) -> Bool {
+        message["v"] as? Int == 0 && message["cleared"] as? Bool == true
+    }
+
     static func decode(_ message: [String: Any]) -> (place: Place, sentAt: Date)? {
         guard message["v"] as? Int == 1,
               let name = message["name"] as? String, !name.isEmpty,
@@ -71,7 +81,12 @@ enum SharedMapLink {
         func value(_ name: String) -> String? {
             items.first { $0.name == name }?.value.map { $0.replacingOccurrences(of: "+", with: " ") }
         }
-        let segments = url.path.split(separator: "/").map(String.init)
+        // Tách theo "/" khi còn mã hóa, rồi mới giải mã từng đoạn: `url.path` đã giải mã "%2F" nên "123%2F4+Le+Loi" bị cắt thành hai đoạn.
+        let encodedPath = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? url.path
+        let segments = encodedPath.split(separator: "/").map { part -> String in
+            let s = String(part)
+            return s.removingPercentEncoding ?? s
+        }
         var name: String?
         if let i = segments.firstIndex(of: "place"), i + 1 < segments.count, !segments[i + 1].hasPrefix("@") {
             name = segments[i + 1].replacingOccurrences(of: "+", with: " ")
@@ -135,6 +150,12 @@ enum SharedMapLink {
     }
 }
 
+/// Khóa lưu trên máy dùng chung giữa Cài đặt (nút xóa lịch sử) và hộp thư đến của đồng hồ.
+enum InboxKeys {
+    /// Thời điểm (giây) người dùng xóa lịch sử; điểm iPhone gửi trước lúc đó bị bỏ qua.
+    static let clearedAt = "inbox.clearedAt"
+}
+
 #if os(watchOS)
 import Combine
 import WatchConnectivity
@@ -143,6 +164,9 @@ import WatchConnectivity
 @MainActor
 final class PhoneInbox: NSObject, ObservableObject, WCSessionDelegate {
     @Published private(set) var destination: Place?
+
+    /// Bỏ điểm đang giữ (sau khi người dùng xóa lịch sử).
+    func clear() { destination = nil }
 
     /// Điểm gửi quá lâu thì bỏ, để hôm sau mở app không thấy lại điểm cũ.
     private static let maxAge: TimeInterval = 12 * 3600
@@ -164,9 +188,17 @@ final class PhoneInbox: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     nonisolated private func receive(_ message: [String: Any]) {
+        if DestinationMessage.isCleared(message) {
+            // iPhone vừa xóa lịch sử: bỏ điểm đang giữ.
+            Task { @MainActor in self.destination = nil }
+            return
+        }
         guard let m = DestinationMessage.decode(message) else { return }
         Task { @MainActor in
-            if Date().timeIntervalSince(m.sentAt) < Self.maxAge { self.destination = m.place }
+            let clearedAt = UserDefaults.standard.double(forKey: InboxKeys.clearedAt)
+            if Date().timeIntervalSince(m.sentAt) < Self.maxAge, m.sentAt.timeIntervalSince1970 > clearedAt {
+                self.destination = m.place
+            }
         }
     }
 }
@@ -180,12 +212,28 @@ import WatchConnectivity
 @MainActor
 final class WatchSender: NSObject, ObservableObject, WCSessionDelegate {
     @Published private(set) var status = ""
+    private var bag = Set<AnyCancellable>()
 
     override init() {
         super.init()
+        // Tự nghe lệnh xóa dữ liệu ở cấp app (đối tượng này sống suốt phiên): không phụ thuộc màn nào đang được dựng,
+        // ví dụ mở lại app ở tab Cài đặt thì tab Dẫn đường chưa có.
+        NotificationCenter.default.publisher(for: .vietNavDataCleared)
+            .sink { [weak self] _ in self?.clear() }
+            .store(in: &bag)
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
+    }
+
+    /// Sau khi xóa lịch sử: bỏ dòng trạng thái ("Đã gửi ...") có tên địa điểm, và ghi đè ngữ cảnh WatchConnectivity
+    /// còn giữ điểm đến gửi gần nhất (cả bên iPhone lẫn bên đồng hồ) bằng một ngữ cảnh không có điểm nào.
+    func clear() {
+        status = ""
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+        try? session.updateApplicationContext(DestinationMessage.clearedMessage(at: Date()))
     }
 
     func send(_ place: Place) {

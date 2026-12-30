@@ -128,10 +128,18 @@ struct NavigationScreen: View {
 
     private var shownWarning: WarningBanner? { insideBanner == nil ? warnings.banner : nil }
 
-    /// Màn hình nhỏ: bỏ dải chip khi đã hết chỗ (nút quay lại đường cũ, hoặc mũi tên lớn kèm cảnh báo).
+    /// Màn hình nhỏ: hết chỗ khi có nút quay lại đường cũ, hoặc mũi tên lớn kèm cảnh báo.
+    private var spaceIsTight: Bool {
+        nav.canUndoSwitch || (settings.arrowOnly && shownWarning != nil)
+    }
+
+    /// Khi hết chỗ chỉ giữ chip lệnh cấm đang ở trong đoạn (không được để mất), bỏ các chip khác.
+    private var visibleChips: [WarningBanner] {
+        spaceIsTight ? chipItems.filter { $0.isInsideRestriction } : chipItems
+    }
+
     private var showsChips: Bool {
-        !chipItems.isEmpty && nav.state == .navigating && !nav.canUndoSwitch
-            && !(settings.arrowOnly && shownWarning != nil)
+        nav.state == .navigating && !visibleChips.isEmpty
     }
 
     /// Chế độ chỉ mũi tên: nhìn lướt là thấy hướng và khoảng cách.
@@ -253,7 +261,10 @@ struct NavigationScreen: View {
     /// Hai cảnh báo kế tiếp, nhỏ gọn, để cảnh báo xa không che mất cảnh báo gần.
     private var chipRow: some View {
         HStack(spacing: 6) {
-            ForEach(chipItems, id: \.id) { w in
+            ForEach(visibleChips, id: \.id) { w in
+                // Nguồn và độ tin cậy của hạn chế ("Từ OSM, chưa đối chiếu", "chưa xác minh"). Khi đang ở trong đoạn cấm,
+                // banner thu thành chip này, nên không được làm mất dòng ghi nguồn.
+                let trustNote = w.sourceNote ?? (w.restrictionKind != nil && w.severity == .warning ? tr("chưa xác minh", "unverified") : nil)
                 HStack(spacing: 4) {
                     if let kind = w.hazardKind {
                         HazardSign(kind: kind, limit: w.limit, size: 24)
@@ -261,14 +272,19 @@ struct NavigationScreen: View {
                         RestrictionSign(kind: rk, vehicle: settings.vehicle, size: 24,
                                         unverified: w.severity == .warning)
                     }
-                    Text(w.distance <= 0 ? (w.detail ?? tr("đang cấm", "in force")) : Fmt.distance(w.distance))
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(w.distance <= 0 ? (w.detail ?? tr("đang cấm", "in force")) : Fmt.distance(w.distance))
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                        if w.distance <= 0, let note = trustNote {
+                            Text(note).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                    }
                 }
                 .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(Capsule().fill(dimmed ? Color.black : palette.pill))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(dimmed ? Color.black : palette.pill))
                 .foregroundStyle(dimmed ? Color.white : palette.pillText)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(w.title), \(Fmt.distance(w.distance))")
+                .accessibilityLabel([w.title, Fmt.distance(w.distance), trustNote].compactMap { $0 }.joined(separator: ", "))
             }
             Spacer(minLength: 0)
         }
@@ -348,7 +364,7 @@ struct NavigationScreen: View {
 
     private var speedGauge: some View {
         VStack(spacing: -2) {
-            Text("\(Int(nav.speedKmh.rounded()))")
+            Text(Fmt.speed(nav.speedKmh, gpsLost: location.gpsLost))
                 .font(.system(size: 22, weight: .heavy, design: .rounded))
             Text("km/h").font(.system(size: 10))
         }
@@ -356,6 +372,8 @@ struct NavigationScreen: View {
         .background(Circle().fill(warnings.speeding ? palette.danger : (dimmed ? Color.black : palette.pill)))
         .overlay(Circle().strokeBorder(warnings.speeding ? Color.white : Color.clear, lineWidth: 2))
         .foregroundStyle(warnings.speeding ? .white : (dimmed ? Color.white : palette.pillText))
-        .accessibilityLabel(tr("Tốc độ \(Int(nav.speedKmh.rounded())) ki lô mét trên giờ", "Speed \(Int(nav.speedKmh.rounded())) kilometers per hour"))
+        .accessibilityLabel(location.gpsLost
+            ? tr("Tốc độ không có, mất GPS", "Speed unavailable, GPS lost")
+            : tr("Tốc độ \(Int(nav.speedKmh.rounded())) ki lô mét trên giờ", "Speed \(Int(nav.speedKmh.rounded())) kilometers per hour"))
     }
 }

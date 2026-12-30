@@ -45,7 +45,7 @@ enum PlaceSearch {
         var req = URLRequest(url: comps.url!)
         req.setValue("VietNavWatch/1.0 (watchOS navigation app)", forHTTPHeaderField: "User-Agent")
         req.timeoutInterval = 15
-        let (data, _) = try await URLSession.shared.data(for: req)
+        let (data, _) = try await PrivateSession.shared.data(for: req)
         let items = try JSONDecoder().decode([NominatimItem].self, from: data)
         return items.compactMap { i in
             guard let lat = Double(i.lat), let lon = Double(i.lon) else { return nil }
