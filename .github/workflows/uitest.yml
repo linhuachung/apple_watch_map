@@ -22,6 +22,8 @@ jobs:
   uitest:
     strategy:
       fail-fast: false
+      # Chạy lần lượt: GitHub hay không cấp được máy macOS arm64 thứ hai cùng lúc.
+      max-parallel: 1
       matrix:
         include:
           - device: phone

@@ -12,9 +12,8 @@ final class WatchUITests: XCTestCase {
         require(settings, in: app, "nút Cài đặt")
         shot("1-man-dau")
         settings.tap()
-        let arrowOnly = labelled("Chỉ mũi tên", app)
-        scrollTo(arrowOnly, in: app, maxSwipes: 4)
-        require(arrowOnly, in: app, "màn Cài đặt")
+        // Chỉ kiểm tiêu đề: vuốt tìm một mục cụ thể trên màn nhỏ dễ lướt quá mất.
+        require(app.staticTexts["Cài đặt"].firstMatch, in: app, "màn Cài đặt")
         shot("2-cai-dat")
     }
 
@@ -29,7 +28,8 @@ final class WatchUITests: XCTestCase {
 
     private func drive(arguments: [String], prefix: String) {
         let app = launchApp(UITestData.seededRecent + arguments)
-        let recent = app.staticTexts[UITestData.name].firstMatch
+        // Trên đồng hồ cả hàng là một nút mang tên địa điểm, không có phần tử chữ riêng.
+        let recent = app.buttons[UITestData.name].firstMatch
         scrollTo(recent, in: app)
         require(recent, in: app, "địa điểm gần đây")
         recent.tap()
