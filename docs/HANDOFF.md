@@ -252,3 +252,13 @@ Commit `57ed42e`, CI run #12 xanh (swift test, build đồng hồ, archive `.ipa
 - Đã sửa: tính lại đường khi GPS về; iPhone báo thiếu dữ liệu cảnh báo; mất GPS có rung; lệch tuyến thì tạm ngừng cảnh báo; giọng bận thì rung; thẻ OSM ghi "Từ OSM, chưa đối chiếu" (vẫn đọc to); link `/dir` tới tên địa điểm; đến nơi thì iPhone tự khóa; số bản dựng ở mục Giới thiệu; luật tải về không tự nhận "đã xác minh".
 - Chỉ có test tự động cho: link `/dir`, nhãn nguồn, cờ xác minh của file tải về. Phần còn lại mới biên dịch được.
 - Thử đầu tiên trên đồng hồ: hạ cổ tay xem còn rung không.
+
+## Cập nhật 30/12/2026 (đợt 2, nhánh `dot-2-test-va-rieng-tu`)
+
+Commit `3281c15`, CI run #13 xanh (swift test, build đồng hồ, archive `.ipa` bản 13). **Chưa gộp vào `main`, chưa chạy trên máy thật.**
+
+- `NavigationEngine` và `WarningEngine` chạy được trong `swift test` qua các giao thức ở `Core/EngineInterfaces.swift`.
+- Xe tải tách hai số: `truckCargoKg` (file luật, Vietmap) và `truckGrossKg` (thẻ `hgv` của OSM, từ 3,5 tấn). `truckWeightKg` cũ (mục 3 bên trên) được chuyển sang cả hai rồi xóa.
+- Nhật ký chẩn đoán (mặc định tắt, không tọa độ, không tên), nút xóa lịch sử và nơi đã lưu, `PRIVACY.md` viết lại.
+- Sửa lỗi review: lệnh cấm xe không còn bị cấm đỗ hay luật im lặng che; đang trong đoạn cấm mà giọng bận thì đọc sau; mất GPS thì gỡ biển tốc độ; địa chỉ "123/4" không còn bị cắt.
+- **Còn thiếu:** email liên hệ trong `PRIVACY.md` (đang để `[CHƯA ĐIỀN ...]`); màn đồng hồ chế độ chỉ mũi tên khi có nút hoàn tác giờ có thêm một chip, chưa ai xem bố cục; chưa có công tắc ngừng gửi lộ trình tới Overpass (chờ màn đồng ý); iPhone không kết nối được đồng hồ thì điểm đến đã gửi có thể còn trên đồng hồ.
